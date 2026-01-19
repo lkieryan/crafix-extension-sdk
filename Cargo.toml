@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/spec",
+  "crates/sdk-rs",
+  "examples/rust-audio-provider",
+  "examples/rust-crashy-audio-provider",
+  "examples/rust-crashy-lyrics-provider",
+  "examples/rust-denied-lyrics-provider",
+  "examples/rust-hello-wasm",
+  "examples/rust-lyrics-provider",
+  "examples/rust-playback-hook",
+  "examples/rust-storage-provider",
+]

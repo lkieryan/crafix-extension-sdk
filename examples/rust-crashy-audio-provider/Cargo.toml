@@ -1,0 +1,13 @@
+[package]
+name = "crafix-extension-rust-crashy-audio-provider"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+extension-sdk = { path = "../../crates/sdk-rs", features = ["component-audio-provider"] }
+

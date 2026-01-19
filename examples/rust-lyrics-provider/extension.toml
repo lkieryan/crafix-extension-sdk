@@ -1,0 +1,13 @@
+schema_version = 1
+id = "com.crafix.example.lyrics_provider_component"
+name = "Lyrics Provider (Rust) Example"
+version = "0.1.0"
+description = "Example lyrics provider extension built as a WASM component (WIT world)."
+
+type = "lyrics_provider"
+entry_kind = "wasm"
+entry = "extension.wasm"
+
+supported_platforms = ["windows", "macos", "linux", "android", "harmony_os"]
+builtin_only_platforms = ["ios"]
+

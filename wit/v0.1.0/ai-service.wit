@@ -1,0 +1,15 @@
+/// AI service extension world.
+///
+/// This is a first real typed world for our music app needs (lyrics, tags, recommendations, etc.).
+///
+/// Note: `init-extension` is intentionally `func()` so the SDK can export it without
+/// WIT glue (similar to Zed's pattern), and it is used only to register a global extension instance.
+world ai-service {
+  import host;
+
+  /// Called once by the host after instantiation.
+  export init-extension: func();
+
+  /// Simple prompt completion API (v0.3.0 baseline).
+  export complete: func(prompt: string) -> result<string, string>;
+}
