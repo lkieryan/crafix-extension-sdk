@@ -1,0 +1,16 @@
+mod capabilities;
+mod catalog;
+mod common;
+mod configuration;
+mod credentials;
+mod forms;
+mod host;
+mod library;
+mod media;
+mod mutations;
+mod playback;
+mod radio;
+mod recommendations;
+mod resources;
+mod setup;
+mod spoken;

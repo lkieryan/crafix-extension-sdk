@@ -1,0 +1,26 @@
+[package]
+name = "extension-sdk"
+version = "0.3.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Rust SDK for Crafyx extensions"
+
+[dependencies]
+base64 = "0.22"
+extension-core = { version = "0.3.0", path = "../spec" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+wit-bindgen = "0.41"
+
+[features]
+default = []
+component-music-provider = []
+component-remote-player = []
+component-storage-provider = []
+component-lyrics-provider = []
+component-tag-runtime-contribution = []
+component-playback-hook = []
+
+[[test]]
+name = "music_provider_contract"
+required-features = ["component-music-provider"]

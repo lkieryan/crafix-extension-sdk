@@ -1,0 +1,135 @@
+package crafix:music-provider@0.2.0;
+
+interface catalog {
+  use capabilities.{collection-kind};
+  use common.{content-target, page-request};
+  use media.{album, artist, artwork-ref, availability, playlist, playlist-item, track};
+  use spoken.{audiobook, podcast, podcast-episode, radio};
+
+  record browse-folder {
+    path: string,
+    name: string,
+    subtitle: option<string>,
+    translation-key: option<string>,
+    artwork: option<artwork-ref>,
+  }
+
+  record platform-item {
+    item-id: string,
+    name: string,
+    subtitle: option<string>,
+    artwork: option<artwork-ref>,
+    availability: availability,
+    playback: option<platform-playback>,
+  }
+
+  variant platform-playback {
+    on-demand(option<u64>),
+    live,
+  }
+
+  record platform-items-page {
+    items: list<platform-item>,
+    next-cursor: option<string>,
+  }
+
+  variant browse-item {
+    track(track),
+    audiobook(audiobook),
+    podcast(podcast),
+    podcast-episode(podcast-episode),
+    radio(radio),
+    album(album),
+    artist(artist),
+    playlist(playlist),
+    folder(browse-folder),
+    platform-item(platform-item),
+  }
+
+  record search-request {
+    query: string,
+    targets: list<content-target>,
+    page: page-request,
+  }
+
+  record search-page {
+    tracks: list<track>,
+    audiobooks: list<audiobook>,
+    podcasts: list<podcast>,
+    podcast-episodes: list<podcast-episode>,
+    radios: list<radio>,
+    albums: list<album>,
+    artists: list<artist>,
+    playlists: list<playlist>,
+    platform-items: list<platform-item>,
+    next-cursor: option<string>,
+  }
+
+  record browse-request {
+    targets: list<content-target>,
+    path: option<string>,
+    page: page-request,
+  }
+
+  record browse-page {
+    items: list<browse-item>,
+    next-cursor: option<string>,
+  }
+
+  record enumerate-request {
+    target: content-target,
+    page: page-request,
+  }
+
+  record expand-url-request {
+    url: string,
+    page: page-request,
+  }
+
+  record tracks-page {
+    tracks: list<track>,
+    next-cursor: option<string>,
+  }
+
+  record albums-page {
+    albums: list<album>,
+    next-cursor: option<string>,
+  }
+
+  record artists-page {
+    artists: list<artist>,
+    next-cursor: option<string>,
+  }
+
+  record podcast-episodes-page {
+    episodes: list<podcast-episode>,
+    next-cursor: option<string>,
+  }
+
+  record playlist-items-request {
+    playlist-id: string,
+    page: page-request,
+    expected-revision: option<string>,
+  }
+
+  record playlist-items-page {
+    items: list<playlist-item>,
+    next-cursor: option<string>,
+    revision: option<string>,
+  }
+
+  record collection-request {
+    collection: collection-kind,
+    page: page-request,
+  }
+
+  record collection-item {
+    item: browse-item,
+    related-at-ms: option<s64>,
+  }
+
+  record collection-page {
+    items: list<collection-item>,
+    next-cursor: option<string>,
+  }
+}

@@ -1,0 +1,36 @@
+interface remote-playback {
+  use music.{track};
+
+  enum repeat-mode {
+    off,
+    track,
+    context,
+  }
+
+  /// A controllable playback device (e.g. Spotify Connect target).
+  record device {
+    id: string,
+    name: string,
+    /// Provider-specific device kind (e.g. "computer", "smartphone").
+    kind: string,
+    /// Whether this device is currently active.
+    is-active: bool,
+    /// Volume level in percent (0..100), if available.
+    volume-percent: option<u8>,
+    /// Provider-specific restriction flag (e.g. Spotify is_restricted).
+    is-restricted: option<bool>,
+  }
+
+  /// Current remote playback state snapshot.
+  record remote-playback-state {
+    is-playing: bool,
+    progress-ms: option<u32>,
+    device: option<device>,
+    track: option<track>,
+    shuffle: option<bool>,
+    repeat: option<repeat-mode>,
+    /// Timestamp for the state (provider-reported or host wallclock), in unix ms.
+    as-of-unix-ms: option<u64>,
+  }
+}
+

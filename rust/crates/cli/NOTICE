@@ -1,0 +1,4 @@
+Embedded WASI interface definitions originate from wasmtime-wasi 51.0.0,
+https://github.com/bytecodealliance/wasmtime/tree/v51.0.0/crates/wasi/src/p2/wit/deps.
+They are distributed under Apache-2.0 WITH LLVM-exception.
+The complete license is in licenses/WASI-LICENSE.

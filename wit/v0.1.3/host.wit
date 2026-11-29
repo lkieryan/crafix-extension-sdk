@@ -1,0 +1,228 @@
+/// Host functions available to extensions.
+interface host {
+  /// Log levels used by the host's sandbox/runtime.
+  enum log-level {
+    trace,
+    debug,
+    info,
+    warn,
+    error,
+  }
+
+  /// Write a log message.
+  log: func(level: log-level, message: string);
+
+  record extension-capability {
+    kind: string,
+    host: option<string>,
+    program: option<string>,
+    scope: option<string>,
+    provider: option<string>,
+  }
+
+  record runtime-limits {
+    max-memory-bytes: u64,
+    max-table-elements: u32,
+    max-instances: u32,
+    fuel-per-call: u64,
+  }
+
+  enum extension-runtime {
+    wasm-component,
+  }
+
+  enum api-stability {
+    stable,
+    proposal,
+  }
+
+  record api-surface {
+    stability: api-stability,
+    enabled-proposals: list<string>,
+  }
+
+  record extension-context {
+    extension-id: string,
+    extension-version: option<string>,
+    publisher-id: option<string>,
+    publisher-display-name: option<string>,
+    extension-kinds: list<string>,
+    primary-extension-kind: option<string>,
+    entry-contract: option<string>,
+    host-kind: option<string>,
+    platform: option<string>,
+    running-location: option<string>,
+    extension-runtime: extension-runtime,
+    api-surface: api-surface,
+    extension-uri: string,
+    extension-path: string,
+    storage-uri: string,
+    global-storage-uri: string,
+    log-uri: string,
+    global-state-dir: string,
+    server-state-dir: string,
+    library-state-dir: string,
+    user-state-dir: option<string>,
+    extension-dir: string,
+    work-dir: string,
+    data-dir: string,
+    cache-dir: string,
+    logs-dir: string,
+    temp-dir: string,
+    activation-reason: option<string>,
+    call-id: option<string>,
+    granted-capabilities: list<extension-capability>,
+    runtime-limits: runtime-limits,
+  }
+
+  /// Snapshot of the current extension runtime context, roughly analogous to an ExtensionContext
+  /// style contract: host identity, current activation/call reason, writable directories, and
+  /// already-granted capabilities.
+  get-extension-context: func() -> extension-context;
+
+  /// HTTP methods supported by the host network bridge.
+  enum http-method {
+    get,
+    post,
+    put,
+    patch,
+    delete,
+    head,
+    options,
+    propfind,
+  }
+
+  /// A host-mediated HTTP request.
+  record http-request {
+    method: http-method,
+    url: string,
+    headers: list<tuple<string, string>>,
+    body: option<list<u8>>,
+    timeout-ms: option<u32>,
+  }
+
+  /// A host-mediated HTTP response.
+  record http-response {
+    status: u16,
+    headers: list<tuple<string, string>>,
+    body: list<u8>,
+  }
+
+  /// Perform an HTTP request via the host. This is the only supported way for component
+  /// extensions to access the network (WASI sockets are disabled).
+  ///
+  /// The host enforces policy using granted capabilities (e.g. allowed hosts).
+  http-fetch: func(request: http-request) -> result<http-response, string>;
+
+  /// A host-mediated download request.
+  ///
+  /// This is intended for larger payloads than `http-fetch`, with streaming writes and caching.
+  record download-request {
+    url: string,
+    headers: list<tuple<string, string>>,
+    timeout-ms: option<u32>,
+    max-bytes: option<u64>,
+    sha256-hex: option<string>,
+    cache: bool,
+  }
+
+  /// Result of a successful download.
+  ///
+  /// The returned `path` is relative to the extension's work directory.
+  record download-response {
+    path: string,
+    bytes: u64,
+    sha256-hex: string,
+    from-cache: bool,
+  }
+
+  /// Download a file via the host, enforcing policy and writing to the extension work directory.
+  download-file: func(request: download-request) -> result<download-response, string>;
+
+  /// A host-mediated process execution request.
+  ///
+  /// The host enforces policy using granted capabilities (allowed program paths), enforces
+  /// timeout/output limits, and constrains working directory.
+  record process-exec-request {
+    /// Program path relative to the extension's work directory (no `..`).
+    program: string,
+    /// Command-line arguments (excluding argv[0]).
+    args: list<string>,
+    /// Environment variable overrides (applied to a clean environment).
+    env: list<tuple<string, string>>,
+    /// Optional stdin payload.
+    stdin: option<list<u8>>,
+    /// Optional timeout override (host clamps).
+    timeout-ms: option<u32>,
+    /// Optional max stdout+stderr bytes (host clamps).
+    max-output-bytes: option<u64>,
+    /// Optional current_dir relative to work directory.
+    current-dir: option<string>,
+  }
+
+  /// A host-mediated process execution response.
+  record process-exec-response {
+    /// Exit code returned by the process.
+    exit-code: s32,
+    /// Captured stdout (possibly empty).
+    stdout: list<u8>,
+    /// Captured stderr (possibly empty).
+    stderr: list<u8>,
+    /// Whether the host terminated the process due to timeout.
+    timed-out: bool,
+  }
+
+  /// Execute a process via the host, enforcing policy and resource limits.
+  process-exec: func(request: process-exec-request) -> result<process-exec-response, string>;
+
+  /// Check if a secret exists for this extension.
+  ///
+  /// The host namespaces secrets by `extension_id` and enforces capability policy.
+  secrets-has: func(key: string) -> result<bool, string>;
+
+  /// Get a secret value for this extension.
+  ///
+  /// Returns `ok(none)` when the key is not set.
+  secrets-get: func(key: string) -> result<option<list<u8>>, string>;
+
+  /// Store a secret value for this extension.
+  ///
+  /// Returns `ok(true)` on success.
+  secrets-set: func(key: string, value: list<u8>) -> result<bool, string>;
+
+  /// Delete a secret value for this extension.
+  ///
+  /// Returns `ok(true)` if the key existed.
+  secrets-delete: func(key: string) -> result<bool, string>;
+
+  /// List secret keys for this extension (names only; values are never returned).
+  secrets-list-keys: func() -> result<list<string>, string>;
+
+  /// Check if a setting exists for this extension.
+  ///
+  /// This store is intended for user-configurable, non-sensitive values.
+  settings-has: func(key: string) -> result<bool, string>;
+
+  /// Get a setting value for this extension.
+  ///
+  /// Returns `ok(none)` when the key is not set.
+  settings-get: func(key: string) -> result<option<string>, string>;
+
+  /// Store a setting value for this extension.
+  ///
+  /// Returns `ok(true)` on success.
+  settings-set: func(key: string, value: string) -> result<bool, string>;
+
+  /// Delete a setting value for this extension.
+  ///
+  /// Returns `ok(true)` if the key existed.
+  settings-delete: func(key: string) -> result<bool, string>;
+
+  /// List settings keys for this extension (names only).
+  settings-list-keys: func() -> result<list<string>, string>;
+
+  /// Current settings revision for this extension.
+  ///
+  /// Increments on every successful set/delete.
+  settings-revision: func() -> result<u64, string>;
+}

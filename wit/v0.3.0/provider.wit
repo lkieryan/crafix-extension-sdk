@@ -1,0 +1,88 @@
+package crafix:music-provider@0.3.0;
+
+interface provider {
+  use capabilities.{relation-kind};
+  use common.{request-context, provider-error, item-ref, page-request};
+  use configuration.{definition as provider-definition, prepare-request, prepared-configuration, instance-config, instance-snapshot, runtime-descriptor, runtime-health};
+  use credentials.{auth-artifact, credential-envelope, validated-credential};
+  use setup.{setup-begin-request, setup-view, setup-submission, setup-outcome, setup-external-request, setup-external-response};
+  use media.{track, album, artist, playlist, lyrics};
+  use spoken.{audiobook, podcast, podcast-episode, podcast-read-mode, radio};
+  use catalog.{platform-item, platform-items-page, search-request, search-page, browse-request, browse-page, enumerate-request, collection-request, collection-page, expand-url-request, tracks-page, albums-page, artists-page, podcast-episodes-page, playlist-items-request, playlist-items-page};
+  use recommendations.{recommendation-section, recommendation-items-request, recommendation-items-page};
+  use library.{library-sync-request, library-sync-page};
+  use playback.{resolve-request, sound-effect-resolve-request, resolved-stream, artwork-source, playback-progress-report, resume-position as saved-position};
+  use mutations.{playlist-mutation, playlist-mutation-receipt, mutation-error, membership-mutation, membership-receipt, membership-failure, track-metadata-capabilities as metadata-capabilities, track-metadata-mutation, track-metadata-receipt};
+  use radio.{radio-mutation, radio-mutation-plan, first-radio-save};
+
+  use configuration.{public-form};
+
+  configuration-form: func(context: request-context, contribution-id: string, existing: option<instance-config>) -> result<public-form, provider-error>;
+  definition: func(contribution-id: string, locale: option<string>) -> result<provider-definition, provider-error>;
+  prepare: func(context: request-context, request: prepare-request) -> result<prepared-configuration, provider-error>;
+  begin-setup: func(context: request-context, request: setup-begin-request) -> result<setup-session, provider-error>;
+  validate-credential: func(context: request-context, config: instance-config, artifact: auth-artifact, generation: u64) -> result<validated-credential, provider-error>;
+  validate-current-credential: func(context: request-context, config: instance-config, credential: credential-envelope) -> result<_, provider-error>;
+  refresh-credential: func(context: request-context, config: instance-config, credential: credential-envelope, next-generation: u64) -> result<validated-credential, provider-error>;
+  revoke-credential: func(context: request-context, config: instance-config, credential: credential-envelope) -> result<_, provider-error>;
+  prepare-first-radio-save: func(context: request-context, contribution-id: string, mutation: radio-mutation, allow-private-network: bool) -> result<first-radio-save, provider-error>;
+  create-runtime: func(context: request-context, snapshot: instance-snapshot) -> result<runtime, provider-error>;
+
+  resource setup-session {
+    view: func() -> result<setup-view, provider-error>;
+    submit: func(context: request-context, submission: setup-submission) -> result<setup-outcome, provider-error>;
+    poll: func(context: request-context) -> result<option<setup-outcome>, provider-error>;
+    external: func(context: request-context, request: setup-external-request) -> result<setup-external-response, provider-error>;
+    cancel: func(context: request-context) -> result<_, provider-error>;
+    committed: func(context: request-context) -> result<_, provider-error>;
+  }
+
+  resource runtime {
+    descriptor: func() -> result<runtime-descriptor, provider-error>;
+    load: func(context: request-context) -> result<_, provider-error>;
+    unload: func(context: request-context) -> result<_, provider-error>;
+    purge: func(context: request-context) -> result<_, provider-error>;
+    health: func(context: request-context) -> result<runtime-health, provider-error>;
+    search: func(context: request-context, request: search-request) -> result<search-page, provider-error>;
+    browse: func(context: request-context, request: browse-request) -> result<browse-page, provider-error>;
+    enumerate: func(context: request-context, request: enumerate-request) -> result<browse-page, provider-error>;
+    collection: func(context: request-context, request: collection-request) -> result<collection-page, provider-error>;
+    expand-url: func(context: request-context, request: expand-url-request) -> result<browse-page, provider-error>;
+    platform-item-details: func(context: request-context, item-id: string) -> result<platform-item, provider-error>;
+    platform-item-lyrics: func(context: request-context, item-id: string) -> result<option<lyrics>, provider-error>;
+    platform-item-relation: func(context: request-context, item-id: string, relation: relation-kind, page: page-request) -> result<platform-items-page, provider-error>;
+    track-details: func(context: request-context, item-id: string) -> result<track, provider-error>;
+    album-details: func(context: request-context, item-id: string) -> result<album, provider-error>;
+    artist-details: func(context: request-context, item-id: string) -> result<artist, provider-error>;
+    playlist-details: func(context: request-context, item-id: string) -> result<playlist, provider-error>;
+    audiobook-details: func(context: request-context, item-id: string) -> result<audiobook, provider-error>;
+    podcast-details: func(context: request-context, item-id: string, mode: podcast-read-mode) -> result<podcast, provider-error>;
+    podcast-episode-details: func(context: request-context, item-id: string) -> result<podcast-episode, provider-error>;
+    radio-details: func(context: request-context, item-id: string) -> result<radio, provider-error>;
+    track-lyrics: func(context: request-context, item-id: string) -> result<option<lyrics>, provider-error>;
+    track-front-cover: func(context: request-context, item-id: string) -> result<option<artwork-source>, provider-error>;
+    resolve-artwork: func(context: request-context, token: string) -> result<artwork-source, provider-error>;
+    album-tracks: func(context: request-context, item-id: string, page: page-request) -> result<tracks-page, provider-error>;
+    artist-tracks: func(context: request-context, item-id: string, page: page-request) -> result<tracks-page, provider-error>;
+    artist-top-tracks: func(context: request-context, item-id: string, page: page-request) -> result<tracks-page, provider-error>;
+    similar-tracks: func(context: request-context, item-id: string, page: page-request) -> result<tracks-page, provider-error>;
+    artist-albums: func(context: request-context, item-id: string, page: page-request) -> result<albums-page, provider-error>;
+    similar-artists: func(context: request-context, item-id: string, page: page-request) -> result<artists-page, provider-error>;
+    podcast-episodes: func(context: request-context, item-id: string, page: page-request, mode: podcast-read-mode) -> result<podcast-episodes-page, provider-error>;
+    playlist-items: func(context: request-context, request: playlist-items-request) -> result<playlist-items-page, provider-error>;
+    recommendation-sections: func(context: request-context) -> result<list<recommendation-section>, provider-error>;
+    recommendation-items: func(context: request-context, request: recommendation-items-request) -> result<recommendation-items-page, provider-error>;
+    sync-library: func(context: request-context, request: library-sync-request) -> result<library-sync-page, provider-error>;
+    resolve-stream: func(context: request-context, request: resolve-request) -> result<resolved-stream, provider-error>;
+    resolve-offline-stream: func(context: request-context, request: resolve-request) -> result<resolved-stream, provider-error>;
+    resolve-sound-effect: func(context: request-context, request: sound-effect-resolve-request) -> result<resolved-stream, provider-error>;
+    report-playback: func(context: request-context, report: playback-progress-report) -> result<_, provider-error>;
+    resume-position: func(context: request-context, item: item-ref) -> result<option<saved-position>, provider-error>;
+    mutate-playlist: func(context: request-context, mutation: playlist-mutation) -> result<playlist-mutation-receipt, mutation-error>;
+    mutate-membership: func(context: request-context, mutation: membership-mutation) -> result<membership-receipt, membership-failure>;
+    track-metadata-capabilities: func(context: request-context, item-id: string) -> result<option<metadata-capabilities>, provider-error>;
+    update-track-metadata: func(context: request-context, mutation: track-metadata-mutation) -> result<track-metadata-receipt, mutation-error>;
+    plan-radio-mutation: func(context: request-context, mutation: radio-mutation) -> result<radio-mutation-plan, provider-error>;
+    export-radio-m3u8: func(context: request-context) -> result<string, provider-error>;
+  }
+}

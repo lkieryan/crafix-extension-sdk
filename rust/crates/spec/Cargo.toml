@@ -1,0 +1,25 @@
+[package]
+name = "extension-core"
+version = "0.3.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Public contracts for Crafyx extensions"
+
+[dependencies]
+tempfile = { version = "3", optional = true }
+schemars = { version = "1.2.2", optional = true, features = ["semver1"] }
+ts-rs = { version = "12.0.1", optional = true, features = ["serde-json-impl", "no-serde-warnings"] }
+semver = { version = "1.0", features = ["serde"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "1.0"
+
+[dev-dependencies]
+toml = "0.8"
+
+[features]
+codegen = ["dep:tempfile", "dep:schemars", "dep:ts-rs"]
+
+[[bin]]
+name = "export_contracts"
+required-features = ["codegen"]

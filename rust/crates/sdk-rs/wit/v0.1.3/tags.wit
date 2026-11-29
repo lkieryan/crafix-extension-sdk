@@ -1,0 +1,68 @@
+interface tags {
+  use lyrics.{lyrics-bundle};
+
+  /// Host-built query for resolving tag metadata candidates for a local track.
+  record tag-scrape-query {
+    track-id: string,
+    title: option<string>,
+    artists: list<string>,
+    album: option<string>,
+    album-artists: list<string>,
+    duration-ms: option<u32>,
+    track-no: option<u32>,
+    disc-no: option<u32>,
+    year: option<string>,
+    lyrics-snippet: option<string>,
+    fingerprint: option<string>,
+    cover-hash: option<string>,
+    locale: option<string>,
+  }
+
+  /// Lightweight candidate shown in selection UI.
+  record tag-candidate {
+    candidate-id: string,
+    contribution-id: string,
+    title: string,
+    artists: list<string>,
+    album: option<string>,
+    album-artists: list<string>,
+    year: option<string>,
+    track-no: option<u32>,
+    disc-no: option<u32>,
+    cover-url: option<string>,
+    lyrics-available: bool,
+    confidence-hint: option<f32>,
+    summary: option<string>,
+  }
+
+  record tag-candidate-page {
+    items: list<tag-candidate>,
+    next-cursor: option<string>,
+  }
+
+  /// Patch proposal returned by a provider; the host decides how to apply it.
+  record track-tag-patch {
+    title: option<string>,
+    album: option<string>,
+    artists: option<list<string>>,
+    album-artists: option<list<string>>,
+    genre: option<list<string>>,
+    year: option<string>,
+    track-no: option<u32>,
+    disc-no: option<u32>,
+    comment: option<string>,
+    language: option<string>,
+    release-type: option<string>,
+    lyrics: option<lyrics-bundle>,
+    cover-url: option<string>,
+    cover-bytes-base64: option<string>,
+  }
+
+  record resolved-tag-patch {
+    patch: track-tag-patch,
+    applied-fields: list<string>,
+    warnings: list<string>,
+    source-url: option<string>,
+    license-note: option<string>,
+  }
+}

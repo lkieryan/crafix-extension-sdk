@@ -1,0 +1,224 @@
+world audio-provider {
+  import host;
+  use music.{track, stream-request};
+  use catalog.{
+    album,
+    album-page,
+    artist,
+    artist-page,
+    auth-flow,
+    auth-status,
+    browse-page,
+    error,
+    followed-artist-page,
+    followed-playlist-page,
+    playlist,
+    playlist-page,
+    playlist-track-page,
+    provider-features,
+    saved-album-page,
+    saved-track-page,
+    track-page,
+  };
+
+  /// Called once by the host after instantiation.
+  export init-extension: func();
+
+  /// Provider capability discovery (feature flags).
+  ///
+  /// Note: `provider-id` refers to the host provider id (extension manifest key), not the
+  /// database provider UUID.
+  export features: func(provider-id: string) -> result<provider-features, error>;
+
+  /// Query authentication status for the provider/account.
+  export auth-status: func(provider-id: string) -> result<auth-status, error>;
+
+  /// Start an authentication flow (device code / external URL / webview page).
+  export auth-start: func(provider-id: string) -> result<auth-flow, error>;
+
+  /// Logout/revoke the current authentication state.
+  export auth-logout: func(provider-id: string) -> result<bool, error>;
+
+  /// Search tracks.
+  export search-tracks: func(
+    provider-id: string,
+    query: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<track-page, error>;
+
+  /// Search albums.
+  export search-albums: func(
+    provider-id: string,
+    query: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<album-page, error>;
+
+  /// Search artists.
+  export search-artists: func(
+    provider-id: string,
+    query: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<artist-page, error>;
+
+  /// Search playlists (public and/or user, depending on provider).
+  export search-playlists: func(
+    provider-id: string,
+    query: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<playlist-page, error>;
+
+  /// Browse root (home/categories/recommendations).
+  export browse-root: func(
+    provider-id: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<browse-page, error>;
+
+  /// Browse a node returned by `browse-root` or `browse-node`.
+  export browse-node: func(
+    provider-id: string,
+    node-id: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<browse-page, error>;
+
+  /// Fetch an individual track (metadata refresh / details).
+  export get-track: func(provider-id: string, track-id: string) -> result<track, error>;
+
+  export get-album: func(provider-id: string, album-id: string) -> result<album, error>;
+  export get-artist: func(provider-id: string, artist-id: string) -> result<artist, error>;
+  export get-playlist: func(provider-id: string, playlist-id: string) -> result<playlist, error>;
+
+  export list-album-tracks: func(
+    provider-id: string,
+    album-id: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<track-page, error>;
+
+  export list-artist-albums: func(
+    provider-id: string,
+    artist-id: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<album-page, error>;
+
+  export list-artist-top-tracks: func(
+    provider-id: string,
+    artist-id: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<track-page, error>;
+
+  export list-playlist-tracks: func(
+    provider-id: string,
+    playlist-id: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<playlist-track-page, error>;
+
+  /// Resolve a track into a host-streamable request.
+  export resolve-track-stream: func(
+    provider-id: string,
+    track-id: string,
+  ) -> result<stream-request, error>;
+
+  /// Expand a URL/share link into tracks for playback/queue insertion.
+  export expand-url: func(
+    provider-id: string,
+    url: string,
+    limit: u32,
+  ) -> result<track-page, error>;
+
+  /// List the user's playlists (owned and/or collaborative).
+  export list-user-playlists: func(
+    provider-id: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<playlist-page, error>;
+
+  export create-user-playlist: func(
+    provider-id: string,
+    name: string,
+    description: option<string>,
+  ) -> result<playlist, error>;
+
+  export update-user-playlist: func(
+    provider-id: string,
+    playlist-id: string,
+    name: option<string>,
+    description: option<string>,
+  ) -> result<playlist, error>;
+
+  export delete-user-playlist: func(
+    provider-id: string,
+    playlist-id: string,
+  ) -> result<bool, error>;
+
+  export add-tracks-to-user-playlist: func(
+    provider-id: string,
+    playlist-id: string,
+    track-ids: list<string>,
+    position: option<u32>,
+  ) -> result<bool, error>;
+
+  /// Remove tracks from a playlist.
+  ///
+  /// Providers which support stable playlist item ids should prefer `item-ids`.
+  /// When `item-ids` is empty, hosts may pass `track-ids` to request removing all occurrences
+  /// of those tracks.
+  export remove-tracks-from-user-playlist: func(
+    provider-id: string,
+    playlist-id: string,
+    item-ids: list<string>,
+    track-ids: list<string>,
+  ) -> result<bool, error>;
+
+  /// Reorder playlist items by item id (best-effort).
+  export reorder-user-playlist-items: func(
+    provider-id: string,
+    playlist-id: string,
+    item-ids: list<string>,
+    insert-before-item-id: option<string>,
+  ) -> result<bool, error>;
+
+  export list-saved-tracks: func(
+    provider-id: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<saved-track-page, error>;
+
+  export save-tracks: func(provider-id: string, track-ids: list<string>) -> result<bool, error>;
+  export unsave-tracks: func(provider-id: string, track-ids: list<string>) -> result<bool, error>;
+
+  export list-saved-albums: func(
+    provider-id: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<saved-album-page, error>;
+
+  export save-albums: func(provider-id: string, album-ids: list<string>) -> result<bool, error>;
+  export unsave-albums: func(provider-id: string, album-ids: list<string>) -> result<bool, error>;
+
+  export list-followed-artists: func(
+    provider-id: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<followed-artist-page, error>;
+
+  export follow-artists: func(provider-id: string, artist-ids: list<string>) -> result<bool, error>;
+  export unfollow-artists: func(provider-id: string, artist-ids: list<string>) -> result<bool, error>;
+
+  export list-followed-playlists: func(
+    provider-id: string,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<followed-playlist-page, error>;
+
+  export follow-playlists: func(provider-id: string, playlist-ids: list<string>) -> result<bool, error>;
+  export unfollow-playlists: func(provider-id: string, playlist-ids: list<string>) -> result<bool, error>;
+}

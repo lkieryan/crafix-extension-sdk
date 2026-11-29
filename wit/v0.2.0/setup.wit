@@ -1,0 +1,109 @@
+package crafix:music-provider@0.2.0;
+
+interface setup {
+  use configuration.{instance-config};
+  use credentials.{account-summary, auth-artifact};
+
+  enum setup-field-kind {
+    text,
+    password,
+    boolean,
+    select,
+  }
+
+  variant setup-field-value {
+    text(string),
+    boolean(bool),
+  }
+
+  record setup-field-option {
+    value: string,
+    label: string,
+  }
+
+  record setup-field {
+    key: string,
+    label: string,
+    kind: setup-field-kind,
+    required: bool,
+    placeholder: option<string>,
+    initial-value: option<setup-field-value>,
+    options: list<setup-field-option>,
+  }
+
+  record setup-form {
+    title: string,
+    fields: list<setup-field>,
+  }
+
+  record setup-external {
+    title: string,
+    url: option<string>,
+    device-code: option<string>,
+    qr-payload: option<string>,
+    expires-at-ms: option<s64>,
+    poll-after-ms: option<u64>,
+  }
+
+  record setup-progress {
+    message: string,
+    retry-after-ms: option<u64>,
+  }
+
+  record setup-ready {
+    title: string,
+    account: option<account-summary>,
+  }
+
+  variant setup-step {
+    form(setup-form),
+    external(setup-external),
+    progress(setup-progress),
+    ready(setup-ready),
+    finish(option<account-summary>),
+    abort(string),
+  }
+
+  record setup-view {
+    revision: u64,
+    step: setup-step,
+    created-at-ms: s64,
+    expires-at-ms: option<s64>,
+  }
+
+  record setup-begin-request {
+    session-id: string,
+    contribution-id: string,
+    existing-instance: option<instance-config>,
+  }
+
+  record setup-submission {
+    expected-revision: u64,
+    secret-payload: list<u8>,
+  }
+
+  record setup-complete {
+    view: setup-view,
+    display-name: option<string>,
+    public-config: string,
+    artifact: option<auth-artifact>,
+  }
+
+  variant setup-outcome {
+    continue(setup-view),
+    complete(setup-complete),
+  }
+
+  record setup-external-request {
+    method: string,
+    path: string,
+    content-type: option<string>,
+    body: list<u8>,
+  }
+
+  record setup-external-response {
+    status: u16,
+    content-type: string,
+    body: list<u8>,
+  }
+}

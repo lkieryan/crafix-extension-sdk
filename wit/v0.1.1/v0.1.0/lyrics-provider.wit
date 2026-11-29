@@ -1,0 +1,10 @@
+world lyrics-provider {
+  import host;
+  use lyrics.{lyrics-query, lyrics-bundle};
+
+  /// Called once by the host after instantiation.
+  export init-extension: func();
+
+  /// Resolve lyrics for the given track metadata.
+  export fetch: func(query: lyrics-query) -> result<lyrics-bundle, string>;
+}

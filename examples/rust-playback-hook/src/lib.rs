@@ -10,13 +10,13 @@ impl PlaybackHookExtension for ExamplePlaybackHook {
 
     fn on_event(&mut self, envelope: playback::PlaybackHookEventEnvelope) -> Result<(), String> {
         let kind = envelope.event.kind();
-        let player_id = envelope.player_id.as_deref().unwrap_or("<none>");
+        let endpoint_id = envelope.endpoint_id.as_deref().unwrap_or("<none>");
         #[cfg(target_arch = "wasm32")]
         extension_sdk::runtime::log::info(&format!(
-            "playback hook received event={kind:?} player_id={player_id}"
+            "playback hook received event={kind:?} endpoint_id={endpoint_id}"
         ));
         #[cfg(not(target_arch = "wasm32"))]
-        let _ = (kind, player_id);
+        let _ = (kind, endpoint_id);
         Ok(())
     }
 }

@@ -1,0 +1,42 @@
+package crafix:music-provider@0.3.0;
+
+interface library {
+  use catalog.{browse-item};
+  use common.{content-target, item-ref};
+
+  record library-sync-policy {
+    targets: list<content-target>,
+    playlist-track-sync-ids: list<string>,
+    initial-delay-ms: u64,
+    interval-ms: u64,
+  }
+
+  record library-sync-baseline {
+    item: item-ref,
+    metadata-revision: option<string>,
+  }
+
+  record library-sync-request {
+    target: content-target,
+    run-id: string,
+    cursor: option<string>,
+    limit: u32,
+    baseline: list<library-sync-baseline>,
+    fresh: bool,
+  }
+
+  record library-sync-seen {
+    item: item-ref,
+    metadata-revision: option<string>,
+  }
+
+  record library-sync-page {
+    items: list<browse-item>,
+    deleted: list<item-ref>,
+    seen: list<library-sync-seen>,
+    covered-targets: list<content-target>,
+    next-cursor: option<string>,
+    completed: bool,
+    coverage-complete: bool,
+  }
+}

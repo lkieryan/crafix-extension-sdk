@@ -1,0 +1,5 @@
+package crafyx:platform;
+
+world wasi-reactor {
+  include wasi:cli/imports@0.2.12;
+}

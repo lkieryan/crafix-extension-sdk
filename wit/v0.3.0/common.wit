@@ -1,0 +1,62 @@
+package crafix:music-provider@0.3.0;
+
+interface common {
+  enum content-target {
+    track,
+    audiobook,
+    podcast,
+    podcast-episode,
+    radio,
+    album,
+    artist,
+    playlist,
+    platform-item,
+    folder,
+    sound-effect,
+  }
+
+  enum error-code {
+    unauthenticated,
+    forbidden,
+    not-found,
+    timeout,
+    cancelled,
+    rate-limited,
+    unavailable,
+    conflict,
+    invalid-data,
+    not-supported,
+    resource-exhausted,
+    internal,
+  }
+
+  record provider-error {
+    code: error-code,
+    message: string,
+    retryable: bool,
+    retry-after-ms: option<u64>,
+  }
+
+  record request-context {
+    request-id: string,
+    deadline-ms: option<s64>,
+    locale: option<string>,
+    actor-user-id: option<string>,
+    external-base-url: option<string>,
+  }
+
+  record item-ref {
+    target: content-target,
+    item-id: string,
+  }
+
+  record page-request {
+    limit: u32,
+    cursor: option<string>,
+  }
+
+  record key-value {
+    key: string,
+    value: string,
+  }
+}

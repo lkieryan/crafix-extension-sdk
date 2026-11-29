@@ -1,16 +1,21 @@
-schema_version = 1
-id = "com.crafix.example.playback_hook_component"
+schema_version = 3
+id = "app.crafix.example.playback_hook_component"
 name = "Playback Hook (Rust) Example"
 version = "0.1.0"
 description = "Example playback hook extension built as a WASM component (WIT world)."
 
-type = "playback_hook"
-entry_kind = "wasm"
-entry = "extension.wasm"
-
+[entries.main]
+contract = "playback_hook_component"
+path = "extension.wasm"
+api_version = "0.1.3"
+supported_hosts = ["client"]
 supported_platforms = ["windows", "macos", "linux", "android", "harmony_os"]
 builtin_only_platforms = ["ios"]
 
-[[capabilities]]
+[[entries.main.capabilities]]
 kind = "playback_events"
 
+[contributes.playback_hooks.example]
+entry = "main"
+title = "Example Playback Hook"
+description = "Example playback hook implementation for integration tests."

@@ -1,0 +1,121 @@
+package crafix:music-provider@0.3.0;
+
+interface spoken {
+  use media.{artwork-ref, audio-hints, availability, external-id};
+
+  record creator-ref {
+    item-id: option<string>,
+    name: string,
+    sort-name: option<string>,
+    artwork: option<artwork-ref>,
+    external-ids: list<external-id>,
+  }
+
+  record chapter {
+    position: u32,
+    name: string,
+    start-ms: u64,
+    end-ms: u64,
+  }
+
+  record audiobook-series {
+    name: string,
+    position: option<string>,
+  }
+
+  enum podcast-explicitness {
+    explicit,
+    clean,
+    unknown,
+  }
+
+  enum podcast-episode-type {
+    full,
+    trailer,
+    bonus,
+    unknown,
+  }
+
+  enum podcast-read-mode {
+    current,
+    stored,
+  }
+
+  record audiobook {
+    item-id: string,
+    name: string,
+    sort-name: option<string>,
+    subtitle: option<string>,
+    version: option<string>,
+    authors: list<creator-ref>,
+    narrators: list<creator-ref>,
+    publisher: option<string>,
+    release-date: option<string>,
+    year: option<s32>,
+    language: option<string>,
+    description: option<string>,
+    series: option<audiobook-series>,
+    duration-ms: option<u64>,
+    chapters: list<chapter>,
+    genres: list<string>,
+    artwork: option<artwork-ref>,
+    external-ids: list<external-id>,
+    availability: availability,
+    audio: option<audio-hints>,
+  }
+
+  record podcast {
+    item-id: string,
+    name: string,
+    sort-name: option<string>,
+    version: option<string>,
+    publisher: option<string>,
+    author: option<string>,
+    description: option<string>,
+    copyright: option<string>,
+    language: option<string>,
+    explicit: podcast-explicitness,
+    total-episodes: option<u64>,
+    latest-episode-at-ms: option<s64>,
+    genres: list<string>,
+    artwork: option<artwork-ref>,
+    external-ids: list<external-id>,
+    availability: availability,
+    in-library: bool,
+  }
+
+  record podcast-episode {
+    item-id: string,
+    podcast-id: string,
+    podcast-name: string,
+    name: string,
+    sort-name: option<string>,
+    description: option<string>,
+    published-at-ms: option<s64>,
+    duration-ms: option<u64>,
+    season-number: option<u32>,
+    episode-number: option<u32>,
+    episode-type: podcast-episode-type,
+    explicit: podcast-explicitness,
+    chapters: list<chapter>,
+    artwork: option<artwork-ref>,
+    audio: option<audio-hints>,
+    external-ids: list<external-id>,
+    availability: availability,
+  }
+
+  record radio {
+    item-id: string,
+    name: string,
+    sort-name: string,
+    description: option<string>,
+    country-code: option<string>,
+    language: option<string>,
+    tags: list<string>,
+    homepage: option<string>,
+    artwork: option<artwork-ref>,
+    availability: availability,
+    in-library: bool,
+    metadata-revision: option<string>,
+  }
+}

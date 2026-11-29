@@ -1,0 +1,7 @@
+package crafix:music-provider@0.3.0;
+
+world music-provider {
+  import provider-host;
+  export playback;
+  export provider;
+}

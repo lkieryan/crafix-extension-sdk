@@ -1,0 +1,10 @@
+world playback-hook {
+  import host;
+  use playback.{playback-event-envelope};
+
+  /// Called once by the host after instantiation.
+  export init-extension: func();
+
+  /// Receive a playback event from the host.
+  export on-event: func(event: playback-event-envelope) -> result<bool, string>;
+}

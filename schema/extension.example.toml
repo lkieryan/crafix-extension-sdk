@@ -1,15 +1,23 @@
-schema_version = 1
-id = "com.crafix.example.hello_wasm"
-name = "Hello WASM"
+schema_version = 3
+id = "example.music"
+name = "Example music source"
 version = "0.1.0"
-description = "Example WASM extension that proves install + sandbox + init() wiring."
+assets = []
 
-type = "ai_service"
-entry_kind = "wasm"
-entry = "extension.wasm"
+[entries.source]
+contract = "audio_provider_component"
+path = "core/source.wasm"
+api_version = "0.3.0"
+supported_hosts = ["client", "server"]
 
-supported_platforms = ["windows", "macos", "linux", "android", "harmony_os"]
-builtin_only_platforms = ["ios"]
+[entries.configuration]
+contract = "configuration_page"
+path = "ui/bundle.js"
+api_version = "2.0.0"
+nsh_version = "=0.7.0"
+supported_hosts = ["client"]
 
-capabilities = []
-
+[contributes.audio_runtime_contributions.source]
+title = "Example music source"
+entry = "source"
+configuration_page = "configuration"

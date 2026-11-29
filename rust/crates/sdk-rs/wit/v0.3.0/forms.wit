@@ -1,0 +1,22 @@
+package crafix:music-provider@0.3.0;
+
+interface forms {
+  record field-option {
+    value: string,
+    label: string,
+  }
+
+  variant public-field-kind {
+    text,
+    boolean,
+    select(list<field-option>),
+  }
+
+  record public-field {
+    pointer: string,
+    label: string,
+    kind: public-field-kind,
+    required: bool,
+    placeholder: option<string>,
+  }
+}

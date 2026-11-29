@@ -1,0 +1,101 @@
+package crafix:music-provider@0.3.0;
+
+interface host-types {
+  use common.{key-value};
+
+  record http-header {
+    name: string,
+    value: string,
+  }
+
+  enum http-method {
+    get,
+    head,
+    post,
+    put,
+    patch,
+    delete,
+    options,
+    propfind,
+  }
+
+  record http-request {
+    method: http-method,
+    url: string,
+    headers: list<http-header>,
+    body: list<u8>,
+    timeout-ms: u64,
+    max-response-bytes: u64,
+  }
+
+  record http-response {
+    status: u16,
+    headers: list<http-header>,
+    body: list<u8>,
+  }
+
+  record http-stream-request {
+    method: http-method,
+    url: string,
+    headers: list<http-header>,
+    body: list<u8>,
+    connect-timeout-ms: u64,
+    read-timeout-ms: u64,
+    max-response-bytes: option<u64>,
+  }
+
+  enum log-level {
+    trace,
+    debug,
+    info,
+    warn,
+    error,
+  }
+
+  record log-record {
+    level: log-level,
+    target: string,
+    message: string,
+    fields: list<key-value>,
+  }
+
+  record stored-value {
+    revision: string,
+    bytes: list<u8>,
+    expires-at-ms: option<s64>,
+  }
+
+  variant write-condition {
+    any,
+    absent,
+    revision(string),
+  }
+
+  record storage-write {
+    key: string,
+    bytes: list<u8>,
+    condition: write-condition,
+    expires-at-ms: option<s64>,
+  }
+
+  record storage-delete {
+    key: string,
+    condition: write-condition,
+  }
+
+  record storage-page {
+    keys: list<string>,
+    next-cursor: option<string>,
+  }
+
+  record cache-write {
+    key: string,
+    bytes: list<u8>,
+    expires-at-ms: s64,
+  }
+
+  enum file-access {
+    read,
+    read-write,
+  }
+}

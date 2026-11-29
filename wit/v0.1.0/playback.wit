@@ -17,7 +17,6 @@ interface playback {
 
   record playback-state-updated {
     state: playback-state,
-    version: u64,
   }
 
   record track-changed {
@@ -51,7 +50,7 @@ interface playback {
 
   record playback-event-envelope {
     emitted-at-unix-ms: u64,
-    player-id: option<string>,
+    endpoint-id: option<string>,
     event: playback-event,
     raw-json: option<string>,
   }

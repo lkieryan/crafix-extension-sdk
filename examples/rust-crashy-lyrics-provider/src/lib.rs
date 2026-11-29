@@ -14,4 +14,3 @@ impl LyricsProviderExtension for CrashyLyricsProvider {
 }
 
 extension_sdk::register_lyrics_provider_extension!(CrashyLyricsProvider);
-

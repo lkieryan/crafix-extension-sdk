@@ -1,0 +1,124 @@
+package crafix:music-provider@0.2.0;
+
+interface media {
+  enum availability {
+    available,
+    unavailable,
+    region-restricted,
+    subscription-required,
+    unknown,
+  }
+
+  record external-id {
+    kind: string,
+    value: string,
+  }
+
+  record artwork-ref {
+    url: string,
+    resolver-token: option<string>,
+    width: option<u32>,
+    height: option<u32>,
+  }
+
+  record audio-hints {
+    content-type: option<string>,
+    codec: option<string>,
+    bitrate: option<u32>,
+    sample-rate: option<u32>,
+    bit-depth: option<u16>,
+    channels: option<u16>,
+    lossless: bool,
+  }
+
+  record artist-ref {
+    item-id: string,
+    name: string,
+  }
+
+  record album-ref {
+    item-id: string,
+    name: string,
+    artists: list<artist-ref>,
+    release-date: option<string>,
+    year: option<s32>,
+    genres: list<string>,
+    artwork: option<artwork-ref>,
+  }
+
+  record lyrics {
+    primary: option<string>,
+    translated: option<string>,
+    romanized: option<string>,
+    encrypted: bool,
+  }
+
+  record user-summary {
+    id: option<string>,
+    display-name: string,
+    avatar-url: option<string>,
+  }
+
+  record track {
+    item-id: string,
+    name: string,
+    artists: list<artist-ref>,
+    album: option<album-ref>,
+    duration-ms: option<u64>,
+    release-date: option<string>,
+    year: option<s32>,
+    genres: list<string>,
+    track-number: option<u32>,
+    disc-number: option<u32>,
+    artwork: option<artwork-ref>,
+    lyrics: option<lyrics>,
+    external-ids: list<external-id>,
+    availability: availability,
+    audio: option<audio-hints>,
+  }
+
+  record album {
+    item-id: string,
+    name: string,
+    artists: list<artist-ref>,
+    description: option<string>,
+    track-count: option<u64>,
+    year: option<s32>,
+    release-date: option<string>,
+    genres: list<string>,
+    artwork: option<artwork-ref>,
+    external-ids: list<external-id>,
+    availability: availability,
+  }
+
+  record artist {
+    item-id: string,
+    name: string,
+    description: option<string>,
+    genres: list<string>,
+    artwork: option<artwork-ref>,
+    external-ids: list<external-id>,
+    availability: availability,
+  }
+
+  record playlist {
+    item-id: string,
+    name: string,
+    owner: option<user-summary>,
+    description: option<string>,
+    track-count: option<u64>,
+    artwork: option<artwork-ref>,
+    editable: bool,
+    dynamic: bool,
+    favorite: bool,
+    availability: availability,
+    revision: option<string>,
+  }
+
+  record playlist-item {
+    item-id: string,
+    track: track,
+    added-at-ms: option<s64>,
+    added-by: option<user-summary>,
+  }
+}

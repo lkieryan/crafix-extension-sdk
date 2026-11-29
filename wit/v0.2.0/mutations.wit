@@ -1,0 +1,166 @@
+package crafix:music-provider@0.2.0;
+
+interface mutations {
+  use common.{item-ref, provider-error};
+  use media.{playlist};
+  use provider-host.{granted-file};
+
+  enum commit-state {
+    not-applied,
+    committed,
+    partially-applied,
+    unknown,
+  }
+
+  record mutation-error {
+    error: provider-error,
+    state: commit-state,
+    applied-item-ids: list<string>,
+    revision: option<string>,
+  }
+
+  record playlist-create {
+    name: string,
+    description: option<string>,
+  }
+
+  variant text-change {
+    keep,
+    set(string),
+    clear,
+  }
+
+  record playlist-update {
+    playlist-id: string,
+    name: option<string>,
+    description: text-change,
+    expected-revision: option<string>,
+  }
+
+  record playlist-add-items {
+    playlist-id: string,
+    items: list<string>,
+    position: option<u32>,
+    expected-revision: option<string>,
+  }
+
+  variant playlist-removal {
+    items(list<string>),
+    tracks(list<string>),
+  }
+
+  record playlist-remove-items {
+    playlist-id: string,
+    selection: playlist-removal,
+    expected-revision: option<string>,
+  }
+
+  record playlist-reorder-items {
+    playlist-id: string,
+    item-ids: list<string>,
+    insert-before-item-id: option<string>,
+    expected-revision: option<string>,
+  }
+
+  record playlist-delete {
+    playlist-id: string,
+    expected-revision: option<string>,
+  }
+
+  variant playlist-mutation {
+    create(playlist-create),
+    update(playlist-update),
+    add-items(playlist-add-items),
+    remove-items(playlist-remove-items),
+    reorder-items(playlist-reorder-items),
+    delete(playlist-delete),
+  }
+
+  record playlist-mutation-receipt {
+    playlist: option<playlist>,
+    revision: option<string>,
+    affected-item-ids: list<string>,
+  }
+
+  enum membership-kind {
+    in-library,
+    favorite,
+    saved,
+    followed,
+  }
+
+  record membership-change {
+    item: item-ref,
+    membership: membership-kind,
+    enabled: bool,
+  }
+
+  variant membership-outcome {
+    applied,
+    failed(mutation-error),
+  }
+
+  record membership-result {
+    change-index: u32,
+    item: item-ref,
+    outcome: membership-outcome,
+  }
+
+  record membership-mutation {
+    changes: list<membership-change>,
+  }
+
+  record membership-receipt {
+    results: list<membership-result>,
+  }
+
+  record membership-failure {
+    error: provider-error,
+    state: commit-state,
+    results: list<membership-result>,
+  }
+
+  record metadata-lyrics {
+    text: string,
+    format: option<string>,
+    synced: bool,
+    source: option<string>,
+    translated: option<string>,
+    romanized: option<string>,
+  }
+
+  record track-metadata-patch {
+    title: option<string>,
+    album: option<string>,
+    artists: option<list<string>>,
+    album-artists: option<list<string>>,
+    genres: option<list<string>>,
+    year: option<string>,
+    track-number: option<f64>,
+    disc-number: option<f64>,
+    lyrics: option<metadata-lyrics>,
+    cover-bytes: option<list<u8>>,
+  }
+
+  record track-metadata-mutation {
+    item-id: string,
+    patch: track-metadata-patch,
+    clear-fields: list<string>,
+  }
+
+  record track-metadata-receipt {
+    state: commit-state,
+    applied-fields: list<string>,
+  }
+
+  variant metadata-write-target {
+    api,
+    granted-file(own<granted-file>),
+  }
+
+  record track-metadata-capabilities {
+    fields: list<string>,
+    target: metadata-write-target,
+  }
+
+}

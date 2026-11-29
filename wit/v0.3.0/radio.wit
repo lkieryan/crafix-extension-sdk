@@ -1,0 +1,41 @@
+package crafix:music-provider@0.3.0;
+
+interface radio {
+  use credentials.{auth-artifact, credential-replacement};
+  use host-types.{http-header};
+
+  record radio-entry-input {
+    entry-id: option<string>,
+    name: string,
+    stream-url: string,
+    artwork-url: option<string>,
+    headers: list<http-header>,
+  }
+
+  variant radio-mutation {
+    upsert(radio-entry-input),
+    delete(string),
+    import-m3u(string),
+  }
+
+  record radio-import-failure {
+    line: u64,
+    reason: string,
+  }
+
+  record radio-mutation-receipt {
+    affected-entry-ids: list<string>,
+    rejected-entries: list<radio-import-failure>,
+  }
+
+  record radio-mutation-plan {
+    replacement: credential-replacement,
+    receipt: radio-mutation-receipt,
+  }
+
+  record first-radio-save {
+    public-config: string,
+    artifact: auth-artifact,
+    receipt: radio-mutation-receipt,
+  }
+}

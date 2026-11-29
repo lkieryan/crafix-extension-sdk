@@ -1,15 +1,18 @@
-schema_version = 1
-id = "com.crafix.test.denied_lyrics_provider_component"
+schema_version = 3
+id = "app.crafix.test.denied_lyrics_provider_component"
 name = "Denied Lyrics Provider (Rust)"
 version = "0.1.0"
 description = "Test fixture: attempts an http_fetch without grants to validate capability denied summary on lyrics resolution."
 
-type = "lyrics_provider"
-entry_kind = "wasm"
-entry = "extension.wasm"
-
+[entries.main]
+contract = "lyrics_provider_component"
+path = "extension.wasm"
+api_version = "0.1.3"
+supported_hosts = ["client"]
 supported_platforms = ["windows", "macos", "linux", "android", "harmony_os"]
 builtin_only_platforms = ["ios"]
 
-capabilities = []
-
+[contributes.lyrics_providers.example]
+entry = "main"
+title = "Denied Lyrics Provider"
+description = "Test-only lyrics provider used for denied-capability assertions."

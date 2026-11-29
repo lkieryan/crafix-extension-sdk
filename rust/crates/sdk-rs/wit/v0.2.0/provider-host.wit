@@ -1,0 +1,43 @@
+package crafix:music-provider@0.2.0;
+
+interface provider-host {
+  use common.{provider-error, page-request};
+  use host-types.{http-request, http-response, http-stream-request, http-header, log-record, stored-value, storage-write, storage-delete as delete-request, storage-page, cache-write, file-access};
+
+  http: func(request: http-request) -> result<http-response, provider-error>;
+  http-open: func(request: http-stream-request) -> result<http-streaming-response, provider-error>;
+
+  resource http-body {
+    read: func(max-bytes: u32) -> result<option<list<u8>>, provider-error>;
+    close: func() -> result<_, provider-error>;
+  }
+
+  record http-streaming-response {
+    status: u16,
+    headers: list<http-header>,
+    body: own<http-body>,
+  }
+  now-ms: func() -> s64;
+  is-cancelled: func() -> bool;
+  log: func(entry: log-record);
+
+  // 身份与配额由 Store 绑定，插件不能选择另一个账号的命名空间。
+  storage-get: func(key: string) -> result<option<stored-value>, provider-error>;
+  storage-put: func(request: storage-write) -> result<string, provider-error>;
+  storage-delete: func(request: delete-request) -> result<bool, provider-error>;
+  storage-list: func(prefix: string, page: page-request) -> result<storage-page, provider-error>;
+  cache-get: func(key: string) -> result<option<list<u8>>, provider-error>;
+  cache-put: func(request: cache-write) -> result<_, provider-error>;
+  cache-delete: func(key: string) -> result<bool, provider-error>;
+
+  resource granted-file {
+    length: func() -> result<u64, provider-error>;
+    read-at: func(offset: u64, max-bytes: u32) -> result<list<u8>, provider-error>;
+    write-at: func(offset: u64, data: list<u8>) -> result<u32, provider-error>;
+    flush: func() -> result<_, provider-error>;
+  }
+
+  // grant-id 只能引用宿主已授权的文件，不是可直接打开的路径。
+  open-file: func(grant-id: string, access: file-access) -> result<granted-file, provider-error>;
+  create-temp-file: func() -> result<granted-file, provider-error>;
+}

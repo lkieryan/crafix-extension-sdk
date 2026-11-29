@@ -1,0 +1,14 @@
+[package]
+workspace = "../../rust"
+name = "example-rust-music-provider"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+extension-sdk = { path = "../../rust/crates/sdk-rs", features = ["component-music-provider"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

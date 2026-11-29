@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "schema_id": "app.crafix.schemas.tag_runtime_contribution_example.settings",
+  "extension_id": "app.crafix.example.tag_runtime_contribution_component",
+  "title": "Tag Runtime Contribution Example Settings Schema",
+  "description": "Machine-readable metadata for configuring the example tag runtime contribution. This schema is intended for host-side tooling and admin UI tests.",
+  "schema_target": {
+    "scope": "contribution",
+    "contribution_ref": {
+      "point": "tag_runtime_contributions",
+      "local_id": "example"
+    }
+  },
+  "settings": [
+    {
+      "key": "tag_runtime_contribution.example.prefix",
+      "type": "string",
+      "required": true,
+      "default": "tag-example",
+      "description": "Prefix written into resolved title/album fields and candidate summaries."
+    },
+    {
+      "key": "tag_runtime_contribution.example.locale",
+      "type": "string",
+      "required": false,
+      "default": "en",
+      "description": "Language code written into generated lyrics metadata."
+    }
+  ],
+  "secrets": [
+    {
+      "key": "tag_runtime_contribution.example.token",
+      "type": "string",
+      "secret": true,
+      "description": "Opaque demo token used only to prove runtime secret reads without exposing the raw value."
+    }
+  ]
+}

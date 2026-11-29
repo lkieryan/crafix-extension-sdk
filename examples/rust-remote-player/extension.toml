@@ -1,0 +1,18 @@
+schema_version = 3
+id = "app.crafix.example.remote_player_component"
+name = "Remote Player (Rust) Example"
+version = "0.1.0"
+description = "Example remote player for validating SDK wiring and host remote playback control."
+
+[entries.main]
+contract = "remote_player_component"
+path = "extension.wasm"
+api_version = "0.1.3"
+supported_hosts = ["client"]
+supported_platforms = ["windows", "macos", "linux", "android", "harmony_os"]
+builtin_only_platforms = ["ios"]
+
+[contributes.remote_players.example]
+entry = "main"
+title = "Example Remote Player"
+description = "Example remote player implementation for integration tests."

@@ -1,0 +1,138 @@
+package crafix:music-provider@0.2.0;
+
+interface playback {
+  use common.{item-ref, provider-error};
+  use host-types.{http-header};
+  use media.{audio-hints};
+  use provider-host.{granted-file};
+
+  enum stream-kind {
+    on-demand,
+    preview,
+    live,
+    audio-source,
+  }
+
+  record resolve-request {
+    item: item-ref,
+    seek-position-ms: option<u64>,
+    quality: option<string>,
+    bypass-cache: bool,
+  }
+
+  record sound-effect-resolve-request {
+    item-id: string,
+    bypass-cache: bool,
+  }
+
+  record http-source {
+    url: string,
+    headers: list<http-header>,
+    expires-at-ms: option<s64>,
+  }
+
+  record encrypted-http-source {
+    url: string,
+    headers: list<http-header>,
+    decryption-key: string,
+    expires-at-ms: option<s64>,
+  }
+
+  record stream-metadata {
+    audio: audio-hints,
+    stream-kind: stream-kind,
+    content-length: option<u64>,
+    seekable: bool,
+    cache-key: option<string>,
+    media-start-ms: option<u64>,
+    media-end-ms: option<u64>,
+  }
+
+  record artwork-bytes {
+    mime-type: string,
+    data: list<u8>,
+  }
+
+  variant artwork-source {
+    public-url(string),
+    authenticated-url(http-source),
+    bytes(artwork-bytes),
+  }
+
+  enum playback-state-event {
+    started,
+    progress,
+    paused,
+    stopped,
+    completed,
+    reset,
+  }
+
+  record playback-progress-report {
+    item: item-ref,
+    event: playback-state-event,
+    occurred-at-ms: s64,
+    position-ms: option<u64>,
+    listened-ms: option<u64>,
+    duration-ms: option<u64>,
+    playback-speed-milli: option<u16>,
+  }
+
+  record resume-position {
+    position-ms: u64,
+    duration-ms: option<u64>,
+    fully-played: bool,
+    observed-at-ms: option<s64>,
+    playback-speed-milli: option<u16>,
+  }
+
+  resource encoded-stream {
+    read: func(max-bytes: u32) -> result<option<list<u8>>, provider-error>;
+    close: func() -> result<_, provider-error>;
+  }
+
+  resource random-access-reader {
+    content-length: func() -> result<u64, provider-error>;
+    read-at: func(offset: u64, max-bytes: u32) -> result<list<u8>, provider-error>;
+    close: func() -> result<_, provider-error>;
+  }
+
+  record random-access-source {
+    reader: own<random-access-reader>,
+    expires-at-ms: option<s64>,
+  }
+
+  variant media-source {
+    file(own<granted-file>),
+    authenticated-url(http-source),
+    hls-http(http-source),
+    encrypted-http(encrypted-http-source),
+    encoded-stream(own<encoded-stream>),
+    random-access(random-access-source),
+  }
+
+  record stream-part {
+    part-index: u32,
+    item-id: string,
+    global-start-ms: u64,
+    duration-ms: u64,
+    source: media-source,
+    metadata: stream-metadata,
+  }
+
+  record multipart-stream {
+    layout-revision: string,
+    parts: list<stream-part>,
+  }
+
+  variant playback-source {
+    single(media-source),
+    multipart(multipart-stream),
+  }
+
+  record resolved-stream {
+    source: playback-source,
+    metadata: stream-metadata,
+  }
+
+}

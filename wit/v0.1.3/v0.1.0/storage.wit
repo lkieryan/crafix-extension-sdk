@@ -1,0 +1,32 @@
+interface storage {
+  /// Entry type for storage providers.
+  enum entry-kind {
+    file,
+    dir,
+  }
+
+  /// A file or directory exposed by a storage provider extension.
+  record entry {
+    /// Provider-defined identifier used by the host to call `resolve-stream`.
+    id: string,
+    /// Stable identity which should survive rename/move.
+    ///
+    /// For audio file entries intended to be ingested into the main library, this MUST be set.
+    /// The host will skip ingestion when missing/empty to avoid unstable IDs (rename/move breaks).
+    stable-id: option<string>,
+    /// Optional revision token (eg. HTTP ETag) for incremental sync heuristics.
+    etag: option<string>,
+    name: string,
+    path: string,
+    kind: entry-kind,
+    size-bytes: option<u64>,
+    mime-type: option<string>,
+    modified-ms: option<u64>,
+  }
+
+  /// Paged listing result.
+  record page {
+    items: list<entry>,
+    next-cursor: option<string>,
+  }
+}

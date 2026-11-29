@@ -1,0 +1,42 @@
+package crafix:music-provider@0.2.0;
+
+interface recommendations {
+  use catalog.{browse-item};
+  use common.{content-target, page-request};
+  use media.{artwork-ref};
+
+  enum recommendation-display-hint {
+    featured-candidate,
+    carousel,
+    compact-list,
+    auto,
+  }
+
+  record recommendation-section {
+    section-id: string,
+    title: string,
+    subtitle: option<string>,
+    translation-key: option<string>,
+    icon: option<string>,
+    artwork: option<artwork-ref>,
+    targets: list<content-target>,
+    enabled-by-default: bool,
+    display-hint: recommendation-display-hint,
+    rank: s32,
+  }
+
+  record recommendation-items-request {
+    section-id: string,
+    targets: list<content-target>,
+    page: page-request,
+    locale: option<string>,
+    refresh: bool,
+  }
+
+  record recommendation-items-page {
+    section-id: string,
+    items: list<browse-item>,
+    next-cursor: option<string>,
+    stale: bool,
+  }
+}

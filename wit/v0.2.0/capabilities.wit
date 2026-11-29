@@ -1,0 +1,107 @@
+package crafix:music-provider@0.2.0;
+
+interface capabilities {
+  use common.{content-target};
+
+  enum search-result-semantics {
+    typed-media,
+    platform-items,
+  }
+
+  enum output-kind {
+    file,
+    http,
+    hls,
+    encrypted-http,
+    encoded-stream,
+    random-access,
+    multipart,
+  }
+
+  enum capability-support {
+    supported,
+    unsupported,
+    undetermined,
+  }
+
+  enum relation-kind {
+    episodes,
+    tracks,
+    albums,
+    top-tracks,
+    similar,
+  }
+
+  enum mutation-action {
+    set-in-library,
+    set-favorite,
+    set-saved,
+    set-followed,
+    create-playlist,
+    rename-playlist,
+    set-playlist-description,
+    add-playlist-items,
+    remove-playlist-items,
+    reorder-playlist-items,
+    delete-playlist,
+    track-metadata,
+    upsert-radio,
+    delete-radio,
+    import-radios,
+    export-radios,
+  }
+
+  enum collection-kind {
+    owned-playlists,
+    saved-tracks,
+    saved-albums,
+    followed-artists,
+    followed-playlists,
+  }
+
+  record search-capability {
+    intents: list<content-target>,
+    results: search-result-semantics,
+  }
+
+  record resolve-capability {
+    target: content-target,
+    outputs: list<output-kind>,
+    seek: capability-support,
+  }
+
+  record relation-capability {
+    parent: content-target,
+    relation: relation-kind,
+    child: content-target,
+  }
+
+  record mutation-capability {
+    action: mutation-action,
+    targets: list<content-target>,
+  }
+
+  record capabilities {
+    search: option<search-capability>,
+    browse: list<content-target>,
+    enumerate: list<content-target>,
+    collections: list<collection-kind>,
+    expand-url: bool,
+    library-sync: list<content-target>,
+    details: list<content-target>,
+    artwork: list<content-target>,
+    lyrics: list<content-target>,
+    stream-resolve: list<resolve-capability>,
+    offline-downloads: list<content-target>,
+    recommendations: list<content-target>,
+    playback-reporting: list<content-target>,
+    resume-position: list<content-target>,
+    relations: list<relation-capability>,
+    mutations: list<mutation-capability>,
+  }
+
+  record capability-evidence {
+    capabilities: capabilities,
+    undetermined-targets: list<content-target>,
+  }
+}

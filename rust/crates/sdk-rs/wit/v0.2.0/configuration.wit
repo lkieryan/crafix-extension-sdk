@@ -1,0 +1,103 @@
+package crafix:music-provider@0.2.0;
+
+interface configuration {
+  use capabilities.{capabilities, capability-evidence};
+  use common.{key-value, provider-error};
+  use credentials.{account-summary, credential-envelope};
+  use library.{library-sync-policy};
+
+  enum access-scope {
+    source-shared,
+    user-private,
+  }
+
+  enum catalog-scope {
+    shared-domain,
+    instance-private,
+  }
+
+  record definition {
+    contribution-id: string,
+    provider-domain: string,
+    display-name: string,
+    description: option<string>,
+    version: string,
+    supports-multi-instance: bool,
+    catalog-scope: catalog-scope,
+    access-scope: access-scope,
+    setup-schema-version: u32,
+    icon-ref: option<string>,
+    icon-svg: option<string>,
+    strings: list<key-value>,
+    capabilities: capabilities,
+    supports-setup: bool,
+    credential-operations: list<credential-operation>,
+  }
+
+  enum credential-operation {
+    validate,
+    validate-current,
+    refresh,
+    revoke,
+  }
+
+  record instance-config {
+    instance-id: string,
+    contribution-id: string,
+    public-config: string,
+    account: option<account-summary>,
+  }
+
+  record existing-instance {
+    instance-id: string,
+    public-config: string,
+  }
+
+  record prepare-request {
+    candidate: instance-config,
+    previous: option<instance-config>,
+    peers: list<existing-instance>,
+  }
+
+  record prepared-configuration {
+    public-config: string,
+    capability-evidence: capability-evidence,
+  }
+
+  record instance-snapshot {
+    config: instance-config,
+    configuration-revision: string,
+    credential: option<credential-envelope>,
+  }
+
+  enum runtime-state {
+    unknown,
+    loading,
+    ready,
+    degraded,
+    offline,
+    auth-required,
+    disabled,
+    error,
+  }
+
+  record status-detail {
+    code: string,
+    title: string,
+    message: option<string>,
+  }
+
+  record runtime-health {
+    state: runtime-state,
+    message: option<string>,
+    error: option<provider-error>,
+    status-code: option<string>,
+    status-details: list<status-detail>,
+  }
+
+  record runtime-descriptor {
+    capability-evidence: capability-evidence,
+    sync-policy: library-sync-policy,
+    health: runtime-health,
+  }
+}

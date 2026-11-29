@@ -1,0 +1,197 @@
+interface catalog {
+  use music.{track};
+
+  /// Stable error codes for host↔extension contracts.
+  enum error-code {
+    not-supported,
+    unauthenticated,
+    forbidden,
+    not-found,
+    invalid-argument,
+    timeout,
+    rate-limited,
+    transient,
+    other,
+  }
+
+  /// A structured error returned by audio providers.
+  record error {
+    code: error-code,
+    message: string,
+    retry-after-ms: option<u64>,
+  }
+
+  /// Feature flags returned by `audio-provider.features`.
+  record provider-features {
+    /// Provider requires user authentication for most operations.
+    requires-auth: bool,
+
+    /// Browse tree is available (home/categories/recommendations).
+    supports-browse: bool,
+
+    /// Search capabilities.
+    supports-search-tracks: bool,
+    supports-search-albums: bool,
+    supports-search-artists: bool,
+    supports-search-playlists: bool,
+
+    /// Entity detail/listing capabilities.
+    supports-albums: bool,
+    supports-artists: bool,
+    supports-playlists: bool,
+
+    /// User asset capabilities.
+    supports-user-library: bool,
+    supports-user-playlists: bool,
+    supports-playlist-edit: bool,
+    supports-saved-tracks: bool,
+    supports-saved-albums: bool,
+    supports-followed-artists: bool,
+    supports-followed-playlists: bool,
+  }
+
+  record user {
+    id: option<string>,
+    display-name: string,
+    avatar-url: option<string>,
+  }
+
+  record auth-status {
+    authenticated: bool,
+    user: option<user>,
+    expires-at-unix-ms: option<u64>,
+  }
+
+  record device-code {
+    verification-url: string,
+    user-code: string,
+    expires-at-unix-ms: u64,
+    poll-interval-ms: u64,
+  }
+
+  variant auth-flow {
+    none,
+    external-url(string),
+    webview-page(string),
+    device-code(device-code),
+  }
+
+  record album {
+    id: string,
+    title: string,
+    artist: option<string>,
+    artwork-url: option<string>,
+    description: option<string>,
+    release-year: option<u32>,
+    track-count: option<u32>,
+  }
+
+  record artist {
+    id: string,
+    name: string,
+    artwork-url: option<string>,
+    description: option<string>,
+  }
+
+  record playlist {
+    id: string,
+    name: string,
+    owner: option<user>,
+    description: option<string>,
+    artwork-url: option<string>,
+    track-count: option<u32>,
+    editable: bool,
+  }
+
+  record browse-node {
+    id: string,
+    title: string,
+    subtitle: option<string>,
+    artwork-url: option<string>,
+  }
+
+  variant browse-item {
+    node(browse-node),
+    track(track),
+    album(album),
+    artist(artist),
+    playlist(playlist),
+  }
+
+  record track-page {
+    items: list<track>,
+    next-cursor: option<string>,
+  }
+
+  record album-page {
+    items: list<album>,
+    next-cursor: option<string>,
+  }
+
+  record artist-page {
+    items: list<artist>,
+    next-cursor: option<string>,
+  }
+
+  record playlist-page {
+    items: list<playlist>,
+    next-cursor: option<string>,
+  }
+
+  record browse-page {
+    items: list<browse-item>,
+    next-cursor: option<string>,
+  }
+
+  record playlist-track-item {
+    item-id: string,
+    track: track,
+    added-at-unix-ms: option<u64>,
+    added-by: option<user>,
+  }
+
+  record playlist-track-page {
+    items: list<playlist-track-item>,
+    next-cursor: option<string>,
+  }
+
+  record saved-track {
+    track: track,
+    saved-at-unix-ms: option<u64>,
+  }
+
+  record saved-track-page {
+    items: list<saved-track>,
+    next-cursor: option<string>,
+  }
+
+  record saved-album {
+    album: album,
+    saved-at-unix-ms: option<u64>,
+  }
+
+  record saved-album-page {
+    items: list<saved-album>,
+    next-cursor: option<string>,
+  }
+
+  record followed-artist {
+    artist: artist,
+    followed-at-unix-ms: option<u64>,
+  }
+
+  record followed-artist-page {
+    items: list<followed-artist>,
+    next-cursor: option<string>,
+  }
+
+  record followed-playlist {
+    playlist: playlist,
+    followed-at-unix-ms: option<u64>,
+  }
+
+  record followed-playlist-page {
+    items: list<followed-playlist>,
+    next-cursor: option<string>,
+  }
+}

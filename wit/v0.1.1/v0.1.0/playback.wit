@@ -1,0 +1,57 @@
+interface playback {
+  use music.{track};
+
+  enum playback-state {
+    playing,
+    paused,
+    stopped,
+    buffering,
+  }
+
+  variant event-source {
+    backend,
+    user,
+    external(string),
+    extension(string),
+  }
+
+  record playback-state-updated {
+    state: playback-state,
+  }
+
+  record track-changed {
+    track-id: string,
+    track: option<track>,
+    queue-index: u32,
+  }
+
+  record now-playing {
+    track-id: option<string>,
+    source: event-source,
+  }
+
+  record error {
+    message: string,
+    retryable: bool,
+  }
+
+  record telemetry {
+    event: string,
+    details-json: string,
+  }
+
+  variant playback-event {
+    playback-state-updated(playback-state-updated),
+    track-changed(track-changed),
+    now-playing(now-playing),
+    error(error),
+    telemetry(telemetry),
+  }
+
+  record playback-event-envelope {
+    emitted-at-unix-ms: u64,
+    endpoint-id: option<string>,
+    event: playback-event,
+    raw-json: option<string>,
+  }
+}

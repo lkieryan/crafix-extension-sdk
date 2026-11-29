@@ -1,0 +1,24 @@
+schema_version = 3
+id = "app.crafix.example.tag_runtime_contribution_component"
+name = "Tag Runtime Contribution (Rust) Example"
+version = "0.1.0"
+description = "Example tag runtime contribution for verifying signed package install, settings, secrets, activation, and tag scrape round-trips."
+
+[entries.main]
+contract = "tag_runtime_contribution_component"
+path = "extension.wasm"
+api_version = "0.1.3"
+supported_hosts = ["client"]
+supported_platforms = ["windows", "macos", "linux", "android", "harmony_os"]
+builtin_only_platforms = ["ios"]
+
+[[entries.main.capabilities]]
+kind = "settings_read"
+
+[[entries.main.capabilities]]
+kind = "secrets_read"
+
+[contributes.tag_runtime_contributions.example]
+entry = "main"
+title = "Example Tag Runtime Contribution"
+description = "Generates deterministic tag candidates and resolved patches for runtime contribution end-to-end tests."

@@ -1,0 +1,282 @@
+{
+  "$defs": {
+    "ConfigurationDraft": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "public_config": {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      },
+      "required": [
+        "display_name",
+        "enabled",
+        "public_config"
+      ],
+      "type": "object"
+    },
+    "PageAction": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageActionIcon"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "primary": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "enabled",
+        "primary"
+      ],
+      "type": "object"
+    },
+    "PageActionIcon": {
+      "enum": [
+        "key",
+        "check"
+      ],
+      "type": "string"
+    },
+    "PageCommand": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "refresh",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "detach",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "expected_revision": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "kind": {
+              "const": "cancel_authorization",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "expected_revision"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "draft": {
+              "$ref": "#/$defs/ConfigurationDraft"
+            },
+            "expected_revision": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "kind": {
+              "const": "commit",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "expected_revision",
+            "draft"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "draft": {
+              "$ref": "#/$defs/ConfigurationDraft"
+            },
+            "expected_revision": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "kind": {
+              "const": "authorize",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "expected_revision",
+            "draft"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "expected_revision": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "input": true,
+            "kind": {
+              "const": "submit",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "expected_revision",
+            "input"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "open_authorization",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "actions": {
+              "items": {
+                "$ref": "#/$defs/PageAction"
+              },
+              "maxItems": 8,
+              "type": "array"
+            },
+            "actions_revision": {
+              "format": "uint32",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "set_actions",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actions_revision",
+            "actions"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "dirty": {
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "set_dirty",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "dirty"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "request_close",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "command": {
+      "$ref": "#/$defs/PageCommand"
+    },
+    "page_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "request_id": {
+      "format": "uint32",
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "page_id",
+    "request_id",
+    "command"
+  ],
+  "title": "PageRequest",
+  "type": "object"
+}

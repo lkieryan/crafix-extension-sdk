@@ -1,0 +1,14 @@
+world storage-provider {
+  import host;
+  use storage.{page};
+  use music.{stream-request};
+
+  /// Called once by the host after instantiation.
+  export init-extension: func();
+
+  /// List directory contents.
+  export list-entries: func(path: string, cursor: option<string>, limit: u32) -> result<page, string>;
+
+  /// Resolve a storage entry into a host-streamable request.
+  export resolve-stream: func(entry-id: string) -> result<stream-request, string>;
+}

@@ -25,7 +25,12 @@ impl LyricsProviderExtension for ExampleLyricsProvider {
         primary.push_str("\nartist: ");
         primary.push_str(artist);
 
-        if let Some(album) = query.album.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(album) = query
+            .album
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             primary.push_str("\nalbum: ");
             primary.push_str(album);
         }
@@ -48,4 +53,3 @@ impl LyricsProviderExtension for ExampleLyricsProvider {
 }
 
 extension_sdk::register_lyrics_provider_extension!(ExampleLyricsProvider);
-

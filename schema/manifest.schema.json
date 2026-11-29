@@ -1,0 +1,505 @@
+{
+  "$defs": {
+    "Capability": {
+      "oneOf": [
+        {
+          "description": "Permission to perform network requests to specific hosts.",
+          "properties": {
+            "host": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "network",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "host"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to download files from specific hosts via the host-managed downloader.\n\nThis is intentionally separate from `Network` because downloads may involve larger\npayloads, caching, and filesystem writes.",
+          "properties": {
+            "host": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "download_file",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "host"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to execute a process via the host.\n\n`program` is a path-like pattern relative to the extension's work directory:\n- exact: `tools/ffmpeg`\n- prefix wildcard: `tools/*`\n- any: `*`",
+          "properties": {
+            "kind": {
+              "const": "process_exec",
+              "type": "string"
+            },
+            "program": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "program"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to read from a host-managed storage scope (not arbitrary filesystem).",
+          "properties": {
+            "kind": {
+              "const": "storage_read",
+              "type": "string"
+            },
+            "scope": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "scope"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to write to a host-managed storage scope.",
+          "properties": {
+            "kind": {
+              "const": "storage_write",
+              "type": "string"
+            },
+            "scope": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "scope"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to register UI pages via WebView + bridge.",
+          "properties": {
+            "kind": {
+              "const": "web_view_bridge",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to receive playback events.",
+          "properties": {
+            "kind": {
+              "const": "playback_events",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to participate in realtime audio processing.",
+          "properties": {
+            "kind": {
+              "const": "realtime_audio",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to call AI host services / providers.",
+          "properties": {
+            "kind": {
+              "const": "ai_access",
+              "type": "string"
+            },
+            "provider": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "provider"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to read from the host-managed secrets store (scoped to this extension id).",
+          "properties": {
+            "kind": {
+              "const": "secrets_read",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to write to the host-managed secrets store (scoped to this extension id).",
+          "properties": {
+            "kind": {
+              "const": "secrets_write",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to read from the host-managed settings/KV store (scoped to this extension id).",
+          "properties": {
+            "kind": {
+              "const": "settings_read",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Permission to write to the host-managed settings/KV store (scoped to this extension id).",
+          "properties": {
+            "kind": {
+              "const": "settings_write",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "EntryContract": {
+      "enum": [
+        "core_wasm_module",
+        "audio_provider_component",
+        "remote_player_component",
+        "lyrics_provider_component",
+        "tag_runtime_contribution_component",
+        "storage_provider_component",
+        "ai_service_component",
+        "playback_hook_component",
+        "webview_bundle",
+        "configuration_page",
+        "resource_bundle",
+        "builtin_bundle",
+        "system_native_toolchain"
+      ],
+      "type": "string"
+    },
+    "ExtensionActivationEvent": {
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "startup",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "command_id": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "on_command",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "command_id"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "contribution_id": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "on_contribution",
+              "type": "string"
+            },
+            "point": {
+              "$ref": "#/$defs/ExtensionPoint"
+            }
+          },
+          "required": [
+            "kind",
+            "point",
+            "contribution_id"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ExtensionContributes": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "type": "object"
+    },
+    "ExtensionEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "api_version": {
+          "$ref": "#/$defs/SemVer"
+        },
+        "builtin_only_platforms": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/HostPlatform"
+          },
+          "type": "array"
+        },
+        "capabilities": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Capability"
+          },
+          "type": "array"
+        },
+        "contract": {
+          "$ref": "#/$defs/EntryContract"
+        },
+        "extension_kinds": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ExtensionKind"
+          },
+          "type": "array"
+        },
+        "nsh_version": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "settings_schema": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "supported_hosts": {
+          "items": {
+            "$ref": "#/$defs/HostKind"
+          },
+          "type": "array"
+        },
+        "supported_platforms": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/HostPlatform"
+          },
+          "type": "array"
+        },
+        "topology_affinity": {
+          "$ref": "#/$defs/ExtensionTopologyAffinity",
+          "default": "prefer_preferred"
+        }
+      },
+      "required": [
+        "contract",
+        "api_version",
+        "supported_hosts"
+      ],
+      "type": "object"
+    },
+    "ExtensionKind": {
+      "enum": [
+        "ui",
+        "workspace",
+        "service",
+        "web",
+        "system_native"
+      ],
+      "type": "string"
+    },
+    "ExtensionManifestActivation": {
+      "additionalProperties": false,
+      "properties": {
+        "events": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ExtensionActivationEvent"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ExtensionPoint": {
+      "enum": [
+        "command",
+        "audio_provider",
+        "remote_player",
+        "lyrics_provider",
+        "tag_runtime_contribution",
+        "storage_provider",
+        "ai_service",
+        "audio_processor",
+        "webview_page",
+        "playback_hook",
+        "theme",
+        "icon_theme",
+        "agent_server",
+        "audio_dsp_backend"
+      ],
+      "type": "string"
+    },
+    "ExtensionTopologyAffinity": {
+      "enum": [
+        "prefer_current",
+        "prefer_preferred",
+        "require_preferred"
+      ],
+      "type": "string"
+    },
+    "HostKind": {
+      "enum": [
+        "client",
+        "server"
+      ],
+      "type": "string"
+    },
+    "HostPlatform": {
+      "enum": [
+        "windows",
+        "macos",
+        "linux",
+        "android",
+        "harmony_os",
+        "ios"
+      ],
+      "type": "string"
+    },
+    "SchemaVersion": {
+      "const": 3,
+      "type": "integer"
+    },
+    "SemVer": {
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "activation": {
+      "$ref": "#/$defs/ExtensionManifestActivation",
+      "default": {
+        "events": []
+      }
+    },
+    "assets": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "authors": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "contributes": {
+      "$ref": "#/$defs/ExtensionContributes",
+      "default": {}
+    },
+    "description": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entries": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ExtensionEntry"
+      },
+      "default": {},
+      "type": "object"
+    },
+    "icon": {
+      "description": "Package-relative path to a static SVG icon, for example `assets/icon.svg`.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "repository": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "schema_version": {
+      "$ref": "#/$defs/SchemaVersion"
+    },
+    "version": {
+      "$ref": "#/$defs/SemVer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "version"
+  ],
+  "title": "ExtensionManifest",
+  "type": "object"
+}

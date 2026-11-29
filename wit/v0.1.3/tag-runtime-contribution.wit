@@ -1,0 +1,23 @@
+world tag-runtime-contribution {
+  import host;
+  use catalog.{error};
+  use tags.{tag-candidate-page, tag-scrape-query, resolved-tag-patch};
+
+  /// Called once by the host after instantiation.
+  export init-extension: func();
+
+  /// Search lightweight candidates for a track metadata query.
+  export search-candidates: func(
+    contribution-id: string,
+    query: tag-scrape-query,
+    cursor: option<string>,
+    limit: u32,
+  ) -> result<tag-candidate-page, error>;
+
+  /// Resolve a selected candidate into a patch proposal.
+  export resolve-candidate: func(
+    contribution-id: string,
+    query: tag-scrape-query,
+    candidate-id: string,
+  ) -> result<resolved-tag-patch, error>;
+}

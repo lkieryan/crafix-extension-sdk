@@ -1,0 +1,24 @@
+interface lyrics {
+  /// A query for resolving lyrics for a track.
+  record lyrics-query {
+    title: string,
+    artist: string,
+    album: option<string>,
+    duration-ms: option<u32>,
+  }
+
+  /// A raw lyrics payload (text + metadata).
+  record lyrics-text {
+    raw-text: string,
+    format-hint: option<string>,
+    language: option<string>,
+    source: option<string>,
+  }
+
+  /// A bundle of lyrics variants for a track (primary/translated/romanized).
+  record lyrics-bundle {
+    primary: option<lyrics-text>,
+    translated: option<lyrics-text>,
+    romanized: option<lyrics-text>,
+  }
+}

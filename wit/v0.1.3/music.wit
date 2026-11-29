@@ -1,0 +1,20 @@
+interface music {
+  /// A playable track from an audio provider.
+  record track {
+    id: string,
+    title: string,
+    artist: string,
+    album: option<string>,
+    duration-ms: option<u32>,
+    artwork-url: option<string>,
+  }
+
+  /// A request the host can use to stream audio bytes.
+  ///
+  /// The host (not the extension) owns actual streaming/playback.
+  record stream-request {
+    url: string,
+    headers: list<tuple<string, string>>,
+    mime-type: option<string>,
+  }
+}

@@ -1,0 +1,12 @@
+schema_version = 3
+id = "example.music-provider"
+name = "Music provider example"
+version = "0.1.0"
+[entries.source]
+contract = "audio_provider_component"
+path = "extension.wasm"
+api_version = "0.3.0"
+supported_hosts = ["client", "server"]
+[contributes.audio_runtime_contributions.music]
+title = "Music provider example"
+entry = "source"
