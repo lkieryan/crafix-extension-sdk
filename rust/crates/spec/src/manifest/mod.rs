@@ -8,8 +8,8 @@ mod schema;
 pub use contributions::{
     ExtensionAgentServer, ExtensionAgentServerTarget, ExtensionAudioDspBackend, ExtensionCommand,
     ExtensionContributes, ExtensionMcpServer, ExtensionMcpTransport, ExtensionPlaybackHook,
-    ExtensionProvider, ExtensionSkill, ExtensionSkillReferenceOperation, ExtensionUiSurface,
-    ExtensionWebViewPage,
+    ExtensionPlaybackScene, ExtensionProvider, ExtensionSkill, ExtensionSkillReferenceOperation,
+    ExtensionUiSurface, ExtensionWebViewPage,
 };
 pub use model::{
     ExtensionEntry, ExtensionManifest, ExtensionManifestActivation, ManifestNormalizeError,

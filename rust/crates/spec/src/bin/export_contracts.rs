@@ -1,4 +1,4 @@
-use extension_core::{ExtensionManifest, page::*, surface::*};
+use extension_core::{ExtensionManifest, page::*, scene::*, surface::*};
 use std::{env, fs, path::PathBuf};
 use ts_rs::TS;
 
@@ -93,6 +93,62 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     UiSurfaceRequest::export_all(&config)?;
     UiSurfaceResponse::export_all(&config)?;
     UiSurfaceEvent::export_all(&config)?;
+    let scene_dir = types_dir.join("scene");
+    fs::create_dir_all(&scene_dir)?;
+    let scene_schemas = [
+        (
+            "bootstrap",
+            serde_json::to_value(schemars::schema_for!(SceneBootstrap))?,
+        ),
+        (
+            "request",
+            serde_json::to_value(schemars::schema_for!(SceneRequest))?,
+        ),
+        (
+            "response",
+            serde_json::to_value(schemars::schema_for!(SceneResponse))?,
+        ),
+        (
+            "event",
+            serde_json::to_value(schemars::schema_for!(SceneEvent))?,
+        ),
+    ];
+    let mut scene = serde_json::Map::new();
+    for (name, schema) in scene_schemas {
+        check_page_schema(&schema)?;
+        fs::write(
+            schema_dir.join(format!("scene-{name}.schema.json")),
+            format!("{}\n", serde_json::to_string_pretty(&schema)?),
+        )?;
+        scene.insert(name.into(), schema);
+    }
+    fs::write(
+        scene_dir.join("schemas.ts"),
+        format!(
+            "export const schemas = {} as const;\n",
+            serde_json::to_string_pretty(&scene)?
+        ),
+    )?;
+    fs::write(
+        scene_dir.join("constants.ts"),
+        format!(
+            "export const protocolVersion = {PLAYBACK_SCENE_PROTOCOL_VERSION};\nexport const channel = {PLAYBACK_SCENE_CHANNEL:?};\nexport const eventName = {PLAYBACK_SCENE_EVENT:?};\nexport const maxMessageBytes = {MAX_SCENE_MESSAGE_BYTES};\nexport const maxRange = {MAX_SCENE_RANGE};\n"
+        ),
+    )?;
+    let scene_config = ts_rs::Config::default().with_out_dir(&scene_dir);
+    SceneBootstrap::export_all(&scene_config)?;
+    SceneRequest::export_all(&scene_config)?;
+    SceneResponse::export_all(&scene_config)?;
+    SceneEvent::export_all(&scene_config)?;
+    fs::write(
+        schema_dir.join("scene-settings.schema.json"),
+        format!(
+            "{}\n",
+            serde_json::to_string_pretty(&schemars::schema_for!(
+                extension_core::scene_settings::SceneSettingsSchema
+            ))?
+        ),
+    )?;
     if check {
         for relative in ["schema", "packages/ui/src/internal/generated"] {
             let expected = files(&destination.join(relative))?;

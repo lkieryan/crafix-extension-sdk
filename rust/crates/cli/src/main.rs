@@ -9,7 +9,12 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use clap::{Parser, Subcommand};
 use crafyx_extension_package::{PackageLimits, SigningIdentity, pack};
 use project::LoadedProject;
-use std::{fs, io::Read, path::PathBuf};
+use serde::Serialize;
+use std::{
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 #[derive(Parser)]
 #[command(
@@ -25,10 +30,12 @@ struct Args {
 enum Command {
     Init {
         directory: PathBuf,
-        #[arg(long, default_value = "music-provider", value_parser = ["music-provider"])]
+        #[arg(long, default_value = "music-provider", value_parser = ["music-provider", "playback-scene"])]
         template: String,
         #[arg(long)]
         sdk_path: Option<PathBuf>,
+        #[arg(long)]
+        sdk_version: Option<String>,
     },
     Build {
         #[arg(long, default_value = ".")]
@@ -58,6 +65,12 @@ enum Command {
         #[arg(long)]
         key_file: PathBuf,
     },
+    PublicKey {
+        #[arg(long)]
+        key_id: String,
+        #[arg(long)]
+        key_file: PathBuf,
+    },
     Dev {
         #[arg(long, default_value = ".")]
         project: PathBuf,
@@ -72,6 +85,34 @@ enum Command {
     },
 }
 
+#[derive(Serialize)]
+struct PublicKeyExport<'a> {
+    id: &'a str,
+    algorithm: &'static str,
+    public_key_base64: String,
+}
+
+fn read_signing_identity(key_id: String, key_path: &Path) -> anyhow::Result<SigningIdentity> {
+    let mut bytes = Vec::new();
+    fs::File::open(key_path)?
+        .take(1025)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > 1024 {
+        bail!("signing key file exceeds size limit");
+    }
+    let secret: [u8; 32] = if bytes.len() == 32 {
+        bytes
+            .try_into()
+            .map_err(|_| anyhow::anyhow!("invalid key"))?
+    } else {
+        STANDARD
+            .decode(std::str::from_utf8(&bytes)?.trim())?
+            .try_into()
+            .map_err(|_| anyhow::anyhow!("signing key must contain 32 bytes"))?
+    };
+    SigningIdentity::new(key_id, secret)
+}
+
 fn main() {
     if let Err(error) = execute(Args::parse()) {
         eprintln!("error: {error:#}");
@@ -84,8 +125,14 @@ fn execute(args: Args) -> anyhow::Result<()> {
         Command::Init {
             directory,
             sdk_path,
-            ..
-        } => init::init(&directory, sdk_path.as_deref()),
+            template,
+            sdk_version,
+        } => init::init(
+            &directory,
+            sdk_path.as_deref(),
+            &template,
+            sdk_version.as_deref(),
+        ),
         Command::Build {
             project,
             output,
@@ -123,24 +170,7 @@ fn execute(args: Args) -> anyhow::Result<()> {
             if key_path.starts_with(&source.root) {
                 bail!("signing key must be outside the extension project");
             }
-            let mut bytes = Vec::new();
-            fs::File::open(&key_path)?
-                .take(1025)
-                .read_to_end(&mut bytes)?;
-            if bytes.len() > 1024 {
-                bail!("signing key file exceeds size limit");
-            }
-            let secret: [u8; 32] = if bytes.len() == 32 {
-                bytes
-                    .try_into()
-                    .map_err(|_| anyhow::anyhow!("invalid key"))?
-            } else {
-                STANDARD
-                    .decode(std::str::from_utf8(&bytes)?.trim())?
-                    .try_into()
-                    .map_err(|_| anyhow::anyhow!("signing key must contain 32 bytes"))?
-            };
-            let identity = SigningIdentity::new(key_id, secret)?;
+            let identity = read_signing_identity(key_id, &key_path)?;
             let parent = output
                 .parent()
                 .filter(|p| !p.as_os_str().is_empty())
@@ -153,6 +183,18 @@ fn execute(args: Args) -> anyhow::Result<()> {
             pack(&artifacts, &output, &identity, PackageLimits::default())
                 .context("signing extension package")?;
             println!("Packed {}", output.display());
+            Ok(())
+        }
+        Command::PublicKey { key_id, key_file } => {
+            let identity = read_signing_identity(key_id, &key_file)?;
+            println!(
+                "{}",
+                serde_json::to_string(&PublicKeyExport {
+                    id: &identity.key_id,
+                    algorithm: "ed25519",
+                    public_key_base64: STANDARD.encode(identity.public_key()),
+                })?
+            );
             Ok(())
         }
         Command::Dev {

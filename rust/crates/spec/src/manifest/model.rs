@@ -356,7 +356,8 @@ fn normalize_entry(
             ));
         }
     }
-    if entry.contract == EntryContract::McpServerStdio && entry.api_version != Version::new(1, 0, 0) {
+    if entry.contract == EntryContract::McpServerStdio && entry.api_version != Version::new(1, 0, 0)
+    {
         return Err(invalid(&field, "unsupported MCP stdio entry API version"));
     }
     if entry_kind == EntryKind::Nsh {
@@ -367,22 +368,63 @@ fn normalize_entry(
         {
             return Err(invalid(
                 &field,
-                "NSH configuration pages must use a JavaScript source bundle",
+                "NSH entries must use a JavaScript source bundle",
             ));
         }
-        if entry.api_version != Version::new(crate::page::PAGE_PROTOCOL_VERSION.into(), 0, 0)
-            && entry.api_version != crate::page::PAGE_ACTION_ICONS_API
-        {
-            return Err(invalid(
-                &field,
-                "unsupported configuration page API version",
-            ));
+        let supported_api = match entry.contract {
+            EntryContract::PlaybackScene => {
+                entry.api_version == crate::scene::PLAYBACK_SCENE_API_VERSION
+            }
+            EntryContract::ConfigurationPage | EntryContract::NshUiSurface => {
+                entry.api_version == Version::new(crate::page::PAGE_PROTOCOL_VERSION.into(), 0, 0)
+                    || entry.api_version == crate::page::PAGE_ACTION_ICONS_API
+            }
+            _ => false,
+        };
+        if !supported_api {
+            return Err(invalid(&field, "unsupported NSH entry API version"));
         }
         if entry.supported_hosts != [HostKind::Client] || entry.nsh_version.is_none() {
             return Err(invalid(
                 &field,
                 "NSH pages require client placement and nsh_version",
             ));
+        }
+        if entry.contract == EntryContract::PlaybackScene {
+            if entry
+                .settings_schema
+                .as_ref()
+                .is_some_and(|path| !path.ends_with(".toml"))
+            {
+                return Err(invalid(
+                    &field,
+                    "playback scene settings_schema must be TOML",
+                ));
+            }
+            if entry
+                .extension_kinds
+                .iter()
+                .any(|kind| *kind != ExtensionKind::Ui)
+            {
+                return Err(invalid(&field, "playback scenes require UI affinity"));
+            }
+            if entry.capabilities.iter().any(|capability| {
+                !matches!(
+                    capability,
+                    Capability::PlaybackRead
+                        | Capability::LyricsRead
+                        | Capability::QueueRead
+                        | Capability::ResourceRead
+                        | Capability::PlaybackControl
+                        | Capability::SettingsRead
+                        | Capability::SettingsWrite
+                )
+            }) {
+                return Err(invalid(
+                    &field,
+                    "playback scenes may request only scene-scoped capabilities",
+                ));
+            }
         }
     } else if entry.nsh_version.is_some() {
         return Err(invalid(&field, "nsh_version applies only to NSH pages"));
@@ -480,7 +522,9 @@ fn normalize_entry(
 
 fn entry_kind(contract: EntryContract) -> EntryKind {
     match contract {
-        EntryContract::ConfigurationPage | EntryContract::NshUiSurface => EntryKind::Nsh,
+        EntryContract::ConfigurationPage
+        | EntryContract::NshUiSurface
+        | EntryContract::PlaybackScene => EntryKind::Nsh,
         EntryContract::WebviewBundle => EntryKind::Webview,
         EntryContract::ResourceBundle => EntryKind::Resource,
         EntryContract::BuiltinBundle => EntryKind::Builtin,
@@ -530,7 +574,9 @@ pub fn validate_mcp_endpoint(endpoint: &str) -> Result<(), &'static str> {
         || endpoint.contains('#')
         || endpoint.contains('\\')
     {
-        return Err("endpoint contains unsupported query, fragment, whitespace, control, or backslash");
+        return Err(
+            "endpoint contains unsupported query, fragment, whitespace, control, or backslash",
+        );
     }
     let authority = rest.split(['/', '?']).next().unwrap_or_default();
     if authority.is_empty() || authority.contains('@') {
@@ -582,6 +628,17 @@ fn validate_contribution_payload(
     payload: &ExtensionContributionPayload,
 ) -> Result<(), &'static str> {
     match payload {
+        ExtensionContributionPayload::PlaybackScene(scene) => {
+            validate_package_path(&scene.preview)?;
+            let extension = std::path::Path::new(&scene.preview)
+                .extension()
+                .and_then(|value| value.to_str());
+            if scene.title.trim().is_empty()
+                || !matches!(extension, Some("svg" | "png" | "jpg" | "jpeg" | "webp"))
+            {
+                return Err("playback scenes require a title and static preview image");
+            }
+        }
         ExtensionContributionPayload::Skill(skill) => {
             if skill.title.trim().is_empty() {
                 return Err("skill title must not be empty");
@@ -612,10 +669,14 @@ fn validate_contribution_payload(
                 ExtensionMcpTransport::Http { endpoint } => validate_mcp_endpoint(endpoint)?,
                 ExtensionMcpTransport::LocalProcess { args } => {
                     if args.len() > 128
-                        || args.iter().any(|arg| arg.contains('\0') || arg.len() > 8192)
+                        || args
+                            .iter()
+                            .any(|arg| arg.contains('\0') || arg.len() > 8192)
                         || args.iter().map(String::len).sum::<usize>() > 65536
                     {
-                        return Err("MCP stdio arguments contain NUL or exceed the argument budget");
+                        return Err(
+                            "MCP stdio arguments contain NUL or exceed the argument budget",
+                        );
                     }
                 }
             }
@@ -699,6 +760,9 @@ fn decode_payload(
         }
         ExtensionPointPayloadKind::WebviewPage => {
             ExtensionContributionPayload::WebviewPage(decode(definition, id, value)?)
+        }
+        ExtensionPointPayloadKind::PlaybackScene => {
+            ExtensionContributionPayload::PlaybackScene(decode(definition, id, value)?)
         }
         ExtensionPointPayloadKind::PlaybackHook => {
             ExtensionContributionPayload::PlaybackHook(decode(definition, id, value)?)

@@ -8,6 +8,8 @@ pub mod music;
 pub mod music_provider;
 pub mod playback;
 pub mod remote_playback;
+pub mod scene;
+pub mod scene_settings;
 pub mod storage;
 pub mod tags;
 pub mod types;
@@ -17,9 +19,9 @@ pub use manifest::{
     ExtensionActivationEvent, ExtensionActivationPlan, ExtensionAudioDspBackend, ExtensionCommand,
     ExtensionContributes, ExtensionContributionPayload, ExtensionContributionRef,
     ExtensionContributionRegistration, ExtensionManifest, ExtensionManifestActivation,
-    ExtensionMcpServer, ExtensionMcpTransport, ExtensionPoint, ExtensionPointDefinition,
-    ExtensionPointImplicitActivationKind, ExtensionPointIndexKind, ExtensionPointPayloadKind,
-    ExtensionPointRuntimeHandlerKind, ExtensionProvider, ExtensionSkill,
+    ExtensionMcpServer, ExtensionMcpTransport, ExtensionPlaybackScene, ExtensionPoint,
+    ExtensionPointDefinition, ExtensionPointImplicitActivationKind, ExtensionPointIndexKind,
+    ExtensionPointPayloadKind, ExtensionPointRuntimeHandlerKind, ExtensionProvider, ExtensionSkill,
     ExtensionSkillReferenceOperation, ExtensionUiSurface, ExtensionWebViewPage,
     ManifestNormalizeError, NormalizedExtensionEntry, NormalizedExtensionManifest,
     NormalizedExtensionPackage, SchemaVersion, extension_point_definition,

@@ -2,7 +2,17 @@ use crate::project::{cargo, nsh, run};
 use anyhow::{Context, bail};
 use std::{fs, path::Path};
 
-pub fn init(destination: &Path, sdk: Option<&Path>) -> anyhow::Result<()> {
+pub fn init(
+    destination: &Path,
+    sdk: Option<&Path>,
+    template: &str,
+    sdk_version: Option<&str>,
+) -> anyhow::Result<()> {
+    if sdk_version.is_some() && template != "playback-scene" {
+        bail!("--sdk-version applies to the playback-scene UI module");
+    }
+    let ui_version =
+        semver::Version::parse(sdk_version.unwrap_or("0.4.0")).context("invalid UI SDK version")?;
     if destination.exists() {
         bail!("destination already exists");
     }
@@ -37,6 +47,13 @@ pub fn init(destination: &Path, sdk: Option<&Path>) -> anyhow::Result<()> {
         .prefix(".extension-init-")
         .tempdir_in(parent)?;
     let root = temp.path();
+    if template == "playback-scene" {
+        write_scene(root, name, sdk.as_deref(), &ui_version)?;
+        run(nsh().arg("check").arg(root.join("ui")))?;
+        fs::rename(root, destination).context("publishing initialized scene project")?;
+        println!("Created {}", destination.display());
+        return Ok(());
+    }
     for directory in ["core/src", "ui", "assets"] {
         fs::create_dir_all(root.join(directory))?;
     }
@@ -143,5 +160,83 @@ directory = "ui"
     run(nsh().arg("check").arg(root.join("ui")))?;
     fs::rename(root, destination).context("publishing initialized project")?;
     println!("Created {}", destination.display());
+    Ok(())
+}
+
+fn write_scene(
+    root: &Path,
+    name: &str,
+    sdk: Option<&Path>,
+    sdk_version: &semver::Version,
+) -> anyhow::Result<()> {
+    for directory in ["ui", "assets"] {
+        fs::create_dir_all(root.join(directory))?;
+    }
+    for (name_in_template, output) in [
+        (include_str!("../templates/scene.tsx"), "ui/scene.tsx"),
+        (
+            include_str!("../templates/scene.settings.toml"),
+            "scene.settings.toml",
+        ),
+        (
+            include_str!("../templates/scene-preview.svg"),
+            "assets/preview.svg",
+        ),
+        (include_str!("../templates/scene-README.md"), "README.md"),
+    ] {
+        fs::write(
+            root.join(output),
+            name_in_template.replace("{{name}}", name),
+        )?;
+    }
+    let dependency = match sdk {
+        Some(path) => serde_json::json!({"path": path.to_str().context("SDK path must be UTF-8")?}),
+        None => {
+            serde_json::json!({"github":"lkieryan/crafix-extension-sdk", "tag":format!("v{sdk_version}")})
+        }
+    };
+    fs::write(
+        root.join("ui/nsh.json"),
+        serde_json::to_vec_pretty(&serde_json::json!({
+            "name": name, "entry":"scene.tsx", "capabilities":{"host":[extension_core::scene::PLAYBACK_SCENE_CHANNEL]},
+            "dependencies":{"crafyx-extension-ui":dependency}
+        }))?,
+    )?;
+    fs::write(
+        root.join("ui/tsconfig.json"),
+        "{\"extends\":\"./.nsh/tsconfig.json\",\"compilerOptions\":{\"strict\":true},\"include\":[\"**/*.tsx\"]}\n",
+    )?;
+    fs::write(
+        root.join(".gitignore"),
+        "target/\ndist/\n.nsh/\n**/.nsh/\n.env\n*.key\n",
+    )?;
+    fs::write(
+        root.join("extension.toml"),
+        format!(
+            r#"schema_version = 3
+id = "local.{name}"
+name = "{name}"
+version = "0.1.0"
+assets = ["assets/preview.svg"]
+[entries.scene]
+contract = "playback_scene"
+path = "ui/bundle.js"
+api_version = "1.0.0"
+nsh_version = "=0.8.0"
+supported_hosts = ["client"]
+extension_kinds = ["ui"]
+settings_schema = "scene.settings.toml"
+capabilities = [{{kind="playback_read"}}, {{kind="lyrics_read"}}, {{kind="queue_read"}}, {{kind="resource_read"}}, {{kind="playback_control"}}, {{kind="settings_read"}}, {{kind="settings_write"}}]
+[contributes.playback_scenes.main]
+title = "{name}"
+entry = "scene"
+preview = "assets/preview.svg"
+"#
+        ),
+    )?;
+    fs::write(
+        root.join("extension.build.toml"),
+        "[entries.scene]\nkind = \"nsh\"\ndirectory = \"ui\"\n",
+    )?;
     Ok(())
 }

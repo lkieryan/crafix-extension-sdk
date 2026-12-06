@@ -83,6 +83,7 @@ pub enum EntryContract {
     PlaybackHookComponent,
     WebviewBundle,
     ConfigurationPage,
+    PlaybackScene,
     NshUiSurface,
     McpServerStdio,
     ResourceBundle,

@@ -1,0 +1,366 @@
+{
+  "$defs": {
+    "SceneError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/SceneErrorCode"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "SceneErrorCode": {
+      "enum": [
+        "invalid_input",
+        "conflict",
+        "unauthorized",
+        "unsupported",
+        "expired",
+        "busy",
+        "unavailable",
+        "outcome_unknown",
+        "internal"
+      ],
+      "type": "string"
+    },
+    "SceneLyricsLine": {
+      "additionalProperties": false,
+      "properties": {
+        "end_ms": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "phonetic": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "start_ms": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "translation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "words": {
+          "items": {
+            "$ref": "#/$defs/SceneLyricsWord"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "words"
+      ],
+      "type": "object"
+    },
+    "SceneLyricsWord": {
+      "additionalProperties": false,
+      "properties": {
+        "end_ms": {
+          "format": "double",
+          "type": "number"
+        },
+        "start_ms": {
+          "format": "double",
+          "type": "number"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_ms",
+        "end_ms",
+        "text"
+      ],
+      "type": "object"
+    },
+    "SceneQueueItem": {
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "type": "string"
+        },
+        "track": {
+          "$ref": "#/$defs/SceneTrack"
+        }
+      },
+      "required": [
+        "item_id",
+        "track"
+      ],
+      "type": "object"
+    },
+    "SceneResult": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "accepted",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "lyrics",
+              "type": "string"
+            },
+            "lines": {
+              "items": {
+                "$ref": "#/$defs/SceneLyricsLine"
+              },
+              "type": "array"
+            },
+            "offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "revision": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "total": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "revision",
+            "version",
+            "offset",
+            "total",
+            "lines"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "$ref": "#/$defs/SceneQueueItem"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "queue",
+              "type": "string"
+            },
+            "offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "revision": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "total": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "revision",
+            "version",
+            "offset",
+            "total",
+            "items"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "handle": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "resource",
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "handle",
+            "source"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "settings",
+              "type": "string"
+            },
+            "settings": {
+              "$ref": "#/$defs/SceneSettings"
+            }
+          },
+          "required": [
+            "kind",
+            "settings"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "error": {
+              "$ref": "#/$defs/SceneError"
+            },
+            "kind": {
+              "const": "error",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "error"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "SceneSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "values": {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      },
+      "required": [
+        "revision",
+        "values"
+      ],
+      "type": "object"
+    },
+    "SceneTrack": {
+      "additionalProperties": false,
+      "properties": {
+        "album": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "artists": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cover_handle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "duration_ms": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "favorite": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "identity": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "identity",
+        "title",
+        "artists"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "result": {
+      "$ref": "#/$defs/SceneResult"
+    },
+    "session_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "session_id",
+    "request_id",
+    "result"
+  ],
+  "title": "SceneResponse",
+  "type": "object"
+}

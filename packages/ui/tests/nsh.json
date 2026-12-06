@@ -1,4 +1,4 @@
 {
   "name": "extension-ui-contract-tests",
-  "capabilities": { "host": ["crafyx.extension.page"] }
+  "capabilities": { "host": ["crafyx.extension.page", "crafyx.extension.scene"] }
 }

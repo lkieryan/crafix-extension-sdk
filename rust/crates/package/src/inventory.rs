@@ -95,17 +95,30 @@ impl PackageInventory {
                 if fs::metadata(file)?.len() > 1024 * 1024 {
                     bail!("settings schema exceeds 1 MiB: {schema}");
                 }
-                let _: serde_json::Map<String, serde_json::Value> =
-                    serde_json::from_reader(fs::File::open(file)?)
-                        .with_context(|| format!("invalid settings schema {schema}"))?;
+                if entry.entry_contract == extension_core::EntryContract::PlaybackScene {
+                    let schema_value: extension_core::scene_settings::SceneSettingsSchema =
+                        toml::from_str(&fs::read_to_string(file)?)
+                            .with_context(|| format!("invalid scene settings schema {schema}"))?;
+                    schema_value
+                        .validate()
+                        .with_context(|| format!("invalid scene settings schema {schema}"))?;
+                } else {
+                    let _: serde_json::Map<String, serde_json::Value> =
+                        serde_json::from_reader(fs::File::open(file)?)
+                            .with_context(|| format!("invalid settings schema {schema}"))?;
+                }
             }
             if let Some(path) = &entry.path {
                 if !files.contains_key(path) {
                     bail!("missing entry artifact {path}");
                 }
                 if entry.entry_kind == extension_core::EntryKind::Nsh {
-                    fs::read_to_string(&files[path])
-                        .context("NSH entry must be UTF-8 JavaScript source")?;
+                    if entry.entry_contract == extension_core::EntryContract::PlaybackScene {
+                        validate_scene_sources(path, &files)?;
+                    } else {
+                        fs::read_to_string(&files[path])
+                            .context("NSH entry must be UTF-8 JavaScript source")?;
+                    }
                 }
             }
         }
@@ -119,6 +132,22 @@ impl PackageInventory {
             }
         }
         for contribution in &normalized.contributions {
+            if let extension_core::ExtensionContributionPayload::PlaybackScene(scene) =
+                &contribution.payload
+            {
+                let preview = files
+                    .get(&scene.preview)
+                    .with_context(|| format!("missing scene preview {}", scene.preview))?;
+                if fs::metadata(preview)?.len()
+                    > extension_core::scene::MAX_SCENE_PREVIEW_BYTES as u64
+                {
+                    bail!("scene preview exceeds 1 MiB: {}", scene.preview);
+                }
+                if scene.preview.ends_with(".svg") {
+                    crate::read_package_icon(root, &scene.preview)
+                        .context("invalid scene preview")?;
+                }
+            }
             for path in contribution.package_resource_paths() {
                 if !files.contains_key(path) {
                     bail!("missing contribution resource {path}");
@@ -148,6 +177,86 @@ impl PackageInventory {
             files,
         })
     }
+}
+
+fn validate_scene_sources(entry: &str, files: &BTreeMap<String, PathBuf>) -> anyhow::Result<()> {
+    use extension_core::scene::{MAX_SCENE_CHUNKS, MAX_SCENE_SOURCE_BYTES};
+
+    let prefix = entry
+        .rsplit_once('/')
+        .map_or(String::new(), |(directory, _)| format!("{directory}/"));
+    let declaration = format!("{prefix}capabilities.json");
+    let file = files
+        .get(&declaration)
+        .with_context(|| format!("missing scene capabilities {declaration}"))?;
+    if fs::metadata(file)?.len() > MAX_SCENE_SOURCE_BYTES as u64 {
+        bail!("scene capabilities exceeds 8 MiB: {declaration}");
+    }
+    let capabilities: serde_json::Value = serde_json::from_reader(fs::File::open(file)?)
+        .with_context(|| format!("invalid scene capabilities {declaration}"))?;
+    let allows_scene_channel = match capabilities.get("host") {
+        Some(serde_json::Value::Bool(all)) => *all,
+        Some(serde_json::Value::Array(grants)) => grants
+            .iter()
+            .map(serde_json::Value::as_str)
+            .collect::<Option<Vec<_>>>()
+            .is_some_and(|grants| {
+                grants.iter().all(|grant| {
+                    let name = grant.strip_suffix('*').unwrap_or(grant);
+                    (*grant == "*" || (1..=128).contains(&name.len()))
+                        && name.bytes().all(|byte| {
+                            byte.is_ascii_alphanumeric()
+                                || matches!(byte, b'_' | b'.' | b':' | b'-')
+                        })
+                        && !name.contains("..")
+                }) && grants.iter().any(|grant| match grant.strip_suffix('*') {
+                    Some(prefix) => {
+                        extension_core::scene::PLAYBACK_SCENE_CHANNEL.starts_with(prefix)
+                    }
+                    None => *grant == extension_core::scene::PLAYBACK_SCENE_CHANNEL,
+                })
+            }),
+        _ => false,
+    };
+    if !allows_scene_channel {
+        bail!("scene capabilities did not declare its host channel: {declaration}");
+    }
+    let source_map = format!("{entry}.map");
+    let mut source_bytes = 0u64;
+    let mut chunks = 0usize;
+    for (name, file) in files {
+        let Some(relative) = name.strip_prefix(&prefix) else {
+            continue;
+        };
+        let size = fs::metadata(file)?.len();
+        if name == entry || relative.ends_with(".js") {
+            if relative.contains('/') {
+                bail!("scene JavaScript must share its entry directory: {name}");
+            }
+            if name != entry {
+                chunks += 1;
+                if chunks > MAX_SCENE_CHUNKS {
+                    bail!("scene chunk count exceeds budget");
+                }
+            }
+            source_bytes = source_bytes
+                .checked_add(size)
+                .context("scene source size overflow")?;
+            if source_bytes > MAX_SCENE_SOURCE_BYTES as u64 {
+                bail!("scene JavaScript source exceeds 8 MiB");
+            }
+            fs::read_to_string(file)
+                .with_context(|| format!("scene JavaScript must be UTF-8: {name}"))?;
+        } else if name == &source_map || relative.starts_with("assets/") {
+            if size > MAX_SCENE_SOURCE_BYTES as u64 {
+                bail!("scene source map or asset exceeds 8 MiB: {name}");
+            }
+            if name == &source_map {
+                fs::read_to_string(file).context("scene source map must be UTF-8")?;
+            }
+        }
+    }
+    Ok(())
 }
 
 pub fn verify_directory(

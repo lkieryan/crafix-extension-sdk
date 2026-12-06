@@ -4,9 +4,15 @@ SDK 将扩展的 Rust 内核、NSH 配置页面、公开契约和打包工具放
 
 ## 开发入口
 
-先阅读[创建音源扩展](docs/create-extension.md)。页面作者使用 `crafyx-extension-ui` NSHM 模块，内核作者使用 `extension-sdk` Rust crate。CLI `crafyx-extension` 负责初始化、检查、构建、签名和开发连接。
+音源作者阅读[创建音源扩展](docs/create-extension.md)，TS/TSX 场景作者阅读[创建播放场景](docs/create-playback-scene.md)。页面作者使用 `crafyx-extension-ui` NSHM 模块，内核作者使用 `extension-sdk` Rust crate。CLI `crafyx-extension` 负责初始化、检查、构建、签名和开发连接。
 
 SDK 0.3.0 的源码消费使用 `init --sdk-path`。默认初始化依赖 Git 的 `v0.3.0` 标签，使用该方式前需要发布对应标签。播放器须实现 schema 3、多入口装配和[页面宿主协议](docs/page-protocol.md)，才能安装并打开本版扩展页面。
+
+`SDK` 仓库、Rust crate、WIT 与 CLI 当前版本为 `0.3.0`，播放场景依赖的 `crafyx-extension-ui` NSHM 模块版本为 `0.4.0`，其对应远程标签尚未发布。
+
+播放场景使用场景 API 1.0.0 和 NSH 0.8.0。创建时指定 `--template playback-scene --sdk-path <SDK源码路径>`。远程标签发布后，可用 `--sdk-version` 选择 UI 模块版本。场景工程只构建 TSX，复用签名包与开发连接。
+
+连续运行 `crafyx-extension dev` 时按 Ctrl+C 会关闭本次已确认的开发预览，再退出 CLI。`--once` 只发布并打开预览后退出，预览仍由播放器持有。
 
 ## 目录
 
@@ -27,9 +33,9 @@ SDK 0.3.0 的源码消费使用 `init --sdk-path`。默认初始化依赖 Git �
 
 清单使用 schema 3，包含 Skills、MCP 连接模板和通用 NSH UI surface 贡献。静态 Skill 与 HTTP MCP 贡献不声明执行入口。本地 MCP 必须绑定 `mcp_server_stdio` 入口，以该入口的 `path` 为程序，并请求精确匹配的 `process_exec` 能力。通用 UI surface 使用独立的 `nsh_ui_surface` 入口；音源配置继续使用 `configuration_page`。这些声明不授予宿主资源、网络或进程权限。
 
-页面桥使用 protocol 2，支持页面 API 2.0.0 和 2.1.0（配置页工具栏动作图标）。`defineUiSurface` 为通用页面提供环境、就绪、关闭和清理接口。页面运行依赖 NSH `=0.7.0`。音源业务 WIT 为 0.3.0，其他贡献按各自入口契约确定版本。CLI 的 Component 平台检查采用 WASI 0.2.12，和 Wasmtime 51 的标准 p2 world 对应。该工具链组合已用于 Rust 1.100 的 `wasm32-wasip2` 构建。其他 WASI 版本需要新增经过验证的平台契约。
+页面桥使用 protocol 2，支持页面 API 2.0.0 和 2.1.0（配置页工具栏动作图标）；场景桥使用 protocol 1。`defineUiSurface` 为通用页面提供环境、就绪、关闭和清理接口。UI 模块声明兼容 NSH 0.7 与 0.8，既有配置页声明保留，场景模板面向 NSH 0.8.0。音源业务 WIT 为 0.3.0，其他贡献按各自入口契约确定版本。CLI 的 Component 平台检查采用 WASI 0.2.12，和 Wasmtime 51 的标准 p2 world 对应。该工具链组合已用于 Rust 1.100 的 `wasm32-wasip2` 构建。其他 WASI 版本需要新增经过验证的平台契约。
 
-参阅[清单参考](schema/README.md)、[页面协议](docs/page-protocol.md)、[开发协议](docs/development-protocol.md)和[分发与维护](docs/distribution.md)。
+参阅[清单参考](schema/README.md)、[页面协议](docs/page-protocol.md)、[场景协议](docs/scene-protocol.md)、[开发协议](docs/development-protocol.md)和[分发与维护](docs/distribution.md)。
 
 ## 许可证
 

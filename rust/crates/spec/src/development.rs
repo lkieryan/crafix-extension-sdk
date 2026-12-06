@@ -10,6 +10,8 @@ pub struct DevelopmentHandshake {
     pub protocol_version: u32,
     pub manifest_schema: u32,
     pub page_protocol: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scene_protocol: Option<u32>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -26,6 +28,8 @@ pub struct DevelopmentReceipt {
     pub session_id: String,
     pub package_digest: String,
     pub configuration_page_opened: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub playback_scene_opened: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
