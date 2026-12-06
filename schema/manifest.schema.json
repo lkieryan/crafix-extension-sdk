@@ -209,6 +209,8 @@
         "playback_hook_component",
         "webview_bundle",
         "configuration_page",
+        "nsh_ui_surface",
+        "mcp_server_stdio",
         "resource_bundle",
         "builtin_bundle",
         "system_native_toolchain"
@@ -387,7 +389,10 @@
         "theme",
         "icon_theme",
         "agent_server",
-        "audio_dsp_backend"
+        "audio_dsp_backend",
+        "skill",
+        "mcp_server",
+        "ui_surface"
       ],
       "type": "string"
     },

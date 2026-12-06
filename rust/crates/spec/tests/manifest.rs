@@ -326,10 +326,180 @@ fn validates_package_identity_before_any_host_path_is_formed() {
 fn package_icon_is_optional_and_names_a_relative_svg_file() {
     let mut manifest = parse(SOURCE);
     assert!(manifest.normalize().unwrap().package.icon.is_none());
-    for invalid in ["", "../logo.svg", "/logo.svg", "https://example.org/logo.svg", "art/logo.png"] {
+    for invalid in [
+        "",
+        "../logo.svg",
+        "/logo.svg",
+        "https://example.org/logo.svg",
+        "art/logo.png",
+    ] {
         manifest.icon = Some(invalid.into());
         assert!(manifest.normalize().is_err(), "{invalid}");
     }
     manifest.icon = Some("art/logo.svg".into());
     assert_eq!(manifest.normalize().unwrap().package.icon, manifest.icon);
+}
+
+#[test]
+fn schema_three_registers_skills_mcp_and_nsh_surfaces_with_scoped_ids() {
+    let manifest = parse(
+        r#"
+schema_version = 3
+id = "example.multi"
+name = "Multi capability"
+version = "1.0.0"
+[entries.panel]
+contract = "nsh_ui_surface"
+path = "ui/panel.js"
+api_version = "2.0.0"
+nsh_version = "=0.7.0"
+supported_hosts = ["client"]
+[contributes.skills.shared]
+title = "Shared"
+skill_md = "skills/shared/SKILL.md"
+resource_roots = ["skills/shared/references"]
+reference_operations = ["read", "list"]
+[contributes.mcp_servers.shared]
+title = "Shared MCP"
+[contributes.mcp_servers.shared.transport]
+kind = "http"
+endpoint = "https://mcp.example.test/api"
+[contributes.ui_surfaces.shared]
+title = "Shared surface"
+entry = "panel"
+"#,
+    );
+    let normalized = manifest.normalize().unwrap();
+    assert_eq!(normalized.entries["panel"].runtime_kind, RuntimeKind::Nsh);
+    assert_eq!(normalized.contributions.len(), 3);
+    let skill = normalized
+        .contributions
+        .iter()
+        .find(|item| item.point == extension_core::ExtensionPoint::Skill)
+        .unwrap();
+    let mcp = normalized
+        .contributions
+        .iter()
+        .find(|item| item.point == extension_core::ExtensionPoint::McpServer)
+        .unwrap();
+    let ui = normalized
+        .contributions
+        .iter()
+        .find(|item| item.point == extension_core::ExtensionPoint::UiSurface)
+        .unwrap();
+    assert_eq!(skill.contribution_id, mcp.contribution_id);
+    assert_ne!(skill.reference(&manifest.id), mcp.reference(&manifest.id));
+    assert_eq!(ui.entry_ref(&manifest.id).unwrap().entry_id, "panel");
+    assert!(skill.entry_ref(&manifest.id).is_none());
+    assert_eq!(skill.package_resource_paths(), ["skills/shared/SKILL.md"]);
+    assert_eq!(skill.package_resource_roots(), ["skills/shared/references"]);
+}
+
+#[test]
+fn rejects_unsafe_skill_and_mcp_resources_or_credentials() {
+    let source = r#"
+schema_version = 3
+id = "example.resources"
+name = "Resources"
+version = "1.0.0"
+[contributes.skills.guide]
+title = "Guide"
+skill_md = "skills/guide/SKILL.md"
+resource_roots = ["skills/guide/references"]
+reference_operations = ["read"]
+[contributes.mcp_servers.remote]
+title = "Remote"
+[contributes.mcp_servers.remote.transport]
+kind = "http"
+endpoint = "https://mcp.example.test/api"
+"#;
+    for invalid in [
+        source.replace("skills/guide/SKILL.md", "../SKILL.md"),
+        source.replace("skills/guide/SKILL.md", "skills/guide/README.md"),
+        source.replace("skills/guide/references", "../outside"),
+        source.replace(
+            "https://mcp.example.test/api",
+            "https://user:secret@mcp.example.test/api",
+        ),
+        source.replace("https://mcp.example.test/api", "file:///tmp/mcp-server"),
+        source.replace(
+            "https://mcp.example.test/api",
+            "https://mcp.example.test:65536/api",
+        ),
+        source.replace(
+            "https://mcp.example.test/api",
+            "https://mcp.example.test/api?access_token=secret",
+        ),
+    ] {
+        assert!(parse(&invalid).normalize().is_err(), "{invalid}");
+    }
+}
+
+#[test]
+fn mcp_stdio_uses_only_its_bound_entry_and_exact_process_request() {
+    let source = r#"
+schema_version = 3
+id = "example.local"
+name = "Local MCP"
+version = "1.0.0"
+[entries.server]
+contract = "mcp_server_stdio"
+path = "tools/server"
+api_version = "1.0.0"
+supported_hosts = ["client", "server"]
+capabilities = [{ kind = "process_exec", program = "tools/server" }]
+[contributes.mcp_servers.local]
+title = "Local"
+entry = "server"
+[contributes.mcp_servers.local.transport]
+kind = "local_process"
+args = ["--stdio", "space separated value", "Unicode 参数"]
+"#;
+    assert!(parse(source).normalize().is_ok());
+    assert!(
+        parse(&source.replace("tools/server", "../server"))
+            .normalize()
+            .is_err()
+    );
+    assert!(
+        parse(&source.replace("entry = \"server\"", "entry = \"unused\""))
+            .normalize()
+            .is_err()
+    );
+    assert!(parse(&source.replace("entry = \"server\"\n", ""))
+        .normalize()
+        .is_err());
+    assert!(parse(&source.replace("program = \"tools/server\"", "program = \"tools/*\""))
+        .normalize()
+        .is_err());
+    for field in ["headers = { Authorization = \"secret\" }", "env = { TOKEN = \"secret\" }", "program = \"tools/server\""] {
+        assert!(parse(&format!("{source}\n{field}\n"))
+            .normalize()
+            .is_err());
+    }
+}
+
+#[test]
+fn ui_surface_requires_its_own_nsh_entry_contract() {
+    let source = r#"
+schema_version = 3
+id = "example.surface"
+name = "Surface"
+version = "1.0.0"
+[entries.panel]
+contract = "configuration_page"
+path = "ui/panel.js"
+api_version = "2.0.0"
+nsh_version = "=0.7.0"
+supported_hosts = ["client"]
+[contributes.ui_surfaces.panel]
+title = "Panel"
+entry = "panel"
+"#;
+    assert!(parse(source).normalize().is_err());
+    assert!(
+        parse(&source.replace("configuration_page", "nsh_ui_surface"))
+            .normalize()
+            .is_ok()
+    );
 }

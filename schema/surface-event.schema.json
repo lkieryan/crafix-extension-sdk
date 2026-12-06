@@ -1,0 +1,276 @@
+{
+  "$defs": {
+    "CloseReason": {
+      "enum": [
+        "cancelled",
+        "completed",
+        "expired",
+        "revoked",
+        "replaced",
+        "host_closed"
+      ],
+      "type": "string"
+    },
+    "ColorScheme": {
+      "enum": [
+        "light",
+        "dark"
+      ],
+      "type": "string"
+    },
+    "FontResource": {
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "style": {
+          "type": "string"
+        },
+        "weight": {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "family",
+        "handle",
+        "weight",
+        "style"
+      ],
+      "type": "object"
+    },
+    "Insets": {
+      "additionalProperties": false,
+      "properties": {
+        "bottom": {
+          "format": "double",
+          "type": "number"
+        },
+        "left": {
+          "format": "double",
+          "type": "number"
+        },
+        "right": {
+          "format": "double",
+          "type": "number"
+        },
+        "top": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ],
+      "type": "object"
+    },
+    "NativeCatalog": {
+      "additionalProperties": false,
+      "properties": {
+        "abi_version": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "components": {
+          "additionalProperties": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "platform": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "abi_version",
+        "platform",
+        "components"
+      ],
+      "type": "object"
+    },
+    "PageEnvironment": {
+      "additionalProperties": false,
+      "properties": {
+        "color_scheme": {
+          "$ref": "#/$defs/ColorScheme"
+        },
+        "direction": {
+          "$ref": "#/$defs/TextDirection"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "native_catalog": {
+          "$ref": "#/$defs/NativeCatalog"
+        },
+        "reduced_motion": {
+          "type": "boolean"
+        },
+        "revision": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text_scale": {
+          "format": "double",
+          "type": "number"
+        },
+        "theme": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "typography": {
+          "$ref": "#/$defs/Typography"
+        },
+        "viewport": {
+          "$ref": "#/$defs/Viewport"
+        }
+      },
+      "required": [
+        "revision",
+        "color_scheme",
+        "theme",
+        "typography",
+        "locale",
+        "direction",
+        "text_scale",
+        "reduced_motion",
+        "viewport",
+        "native_catalog"
+      ],
+      "type": "object"
+    },
+    "TextDirection": {
+      "enum": [
+        "ltr",
+        "rtl"
+      ],
+      "type": "string"
+    },
+    "Typography": {
+      "additionalProperties": false,
+      "properties": {
+        "font_family": {
+          "type": "string"
+        },
+        "font_size": {
+          "format": "double",
+          "type": "number"
+        },
+        "line_height": {
+          "format": "double",
+          "type": "number"
+        },
+        "monospace_family": {
+          "type": "string"
+        },
+        "resources": {
+          "items": {
+            "$ref": "#/$defs/FontResource"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "font_family",
+        "monospace_family",
+        "font_size",
+        "line_height",
+        "resources"
+      ],
+      "type": "object"
+    },
+    "UiSurfaceEventData": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "$ref": "#/$defs/PageEnvironment"
+            },
+            "kind": {
+              "const": "environment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "environment"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "closed",
+              "type": "string"
+            },
+            "reason": {
+              "$ref": "#/$defs/CloseReason"
+            }
+          },
+          "required": [
+            "kind",
+            "reason"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Viewport": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "format": "double",
+          "type": "number"
+        },
+        "insets": {
+          "$ref": "#/$defs/Insets"
+        },
+        "width": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "insets"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "event": {
+      "$ref": "#/$defs/UiSurfaceEventData"
+    },
+    "page_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "page_id",
+    "event"
+  ],
+  "title": "UiSurfaceEvent",
+  "type": "object"
+}

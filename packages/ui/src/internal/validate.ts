@@ -4,6 +4,10 @@ import type { PageBootstrap } from './generated/PageBootstrap';
 import type { PageRequest } from './generated/PageRequest';
 import type { PageResponse } from './generated/PageResponse';
 import type { PageEvent } from './generated/PageEvent';
+import type { UiSurfaceBootstrap } from './generated/UiSurfaceBootstrap';
+import type { UiSurfaceRequest } from './generated/UiSurfaceRequest';
+import type { UiSurfaceResponse } from './generated/UiSurfaceResponse';
+import type { UiSurfaceEvent } from './generated/UiSurfaceEvent';
 
 type Schema = boolean | {
   readonly $ref?: string;
@@ -25,7 +29,16 @@ type Schema = boolean | {
   readonly maxItems?: number;
 };
 
-type Messages = { bootstrap: PageBootstrap; request: PageRequest; response: PageResponse; event: PageEvent };
+type Messages = {
+  bootstrap: PageBootstrap;
+  request: PageRequest;
+  response: PageResponse;
+  event: PageEvent;
+  'surface-bootstrap': UiSurfaceBootstrap;
+  'surface-request': UiSurfaceRequest;
+  'surface-response': UiSurfaceResponse;
+  'surface-event': UiSurfaceEvent;
+};
 
 function matches(value: unknown, schema: Schema, definitions: Readonly<Record<string, Schema>>, depth = 0): boolean {
   if (depth > 32 || schema === false) return false;

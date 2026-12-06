@@ -25,7 +25,9 @@ SDK 0.3.0 的源码消费使用 `init --sdk-path`。默认初始化依赖 Git �
 
 ## 契约
 
-清单使用 schema 3。页面桥使用 protocol 2，支持页面 API 2.0.0 和 2.1.0（工具栏动作图标）。页面运行依赖 NSH `=0.7.0`。音源业务 WIT 为 0.3.0，其他贡献按各自入口契约确定版本。CLI 的 Component 平台检查采用 WASI 0.2.12，和 Wasmtime 51 的标准 p2 world 对应。该工具链组合已用于 Rust 1.100 的 `wasm32-wasip2` 构建。其他 WASI 版本需要新增经过验证的平台契约。
+清单使用 schema 3，包含 Skills、MCP 连接模板和通用 NSH UI surface 贡献。静态 Skill 与 HTTP MCP 贡献不声明执行入口。本地 MCP 必须绑定 `mcp_server_stdio` 入口，以该入口的 `path` 为程序，并请求精确匹配的 `process_exec` 能力。通用 UI surface 使用独立的 `nsh_ui_surface` 入口；音源配置继续使用 `configuration_page`。这些声明不授予宿主资源、网络或进程权限。
+
+页面桥使用 protocol 2，支持页面 API 2.0.0 和 2.1.0（配置页工具栏动作图标）。`defineUiSurface` 为通用页面提供环境、就绪、关闭和清理接口。页面运行依赖 NSH `=0.7.0`。音源业务 WIT 为 0.3.0，其他贡献按各自入口契约确定版本。CLI 的 Component 平台检查采用 WASI 0.2.12，和 Wasmtime 51 的标准 p2 world 对应。该工具链组合已用于 Rust 1.100 的 `wasm32-wasip2` 构建。其他 WASI 版本需要新增经过验证的平台契约。
 
 参阅[清单参考](schema/README.md)、[页面协议](docs/page-protocol.md)、[开发协议](docs/development-protocol.md)和[分发与维护](docs/distribution.md)。
 

@@ -75,6 +75,65 @@ pub struct ExtensionWebViewPage {
 }
 
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExtensionSkillReferenceOperation {
+    Read,
+    List,
+}
+
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema))]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExtensionSkill {
+    pub title: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    /// Package-relative path to the skill instructions file.
+    pub skill_md: String,
+    /// Package-relative directories that contain files referenced by the skill.
+    #[serde(default)]
+    pub resource_roots: Vec<String>,
+    /// Static file operations the host may offer while resolving skill references.
+    #[serde(default)]
+    pub reference_operations: Vec<ExtensionSkillReferenceOperation>,
+}
+
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema))]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ExtensionMcpTransport {
+    Http {
+        endpoint: String,
+    },
+    LocalProcess {
+        #[serde(default)]
+        args: Vec<String>,
+    },
+}
+
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema))]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExtensionMcpServer {
+    pub title: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    pub transport: ExtensionMcpTransport,
+}
+
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema))]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExtensionUiSurface {
+    pub title: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub when: Option<String>,
+}
+
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExtensionPlaybackHook {

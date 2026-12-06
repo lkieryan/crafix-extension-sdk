@@ -229,6 +229,25 @@ impl ExtensionManifest {
                 "contributes.{}.{}",
                 definition.manifest_key, contribution.contribution_id
             );
+            validate_contribution_payload(&contribution.payload)
+                .map_err(|reason| invalid(&field, reason))?;
+            if matches!(contribution.payload, ExtensionContributionPayload::Skill(_))
+                || matches!(
+                    contribution.payload,
+                    ExtensionContributionPayload::McpServer(ExtensionMcpServer {
+                        transport: ExtensionMcpTransport::Http { .. },
+                        ..
+                    })
+                )
+            {
+                if contribution.entry_id.is_some() || contribution.configuration_page.is_some() {
+                    return Err(invalid(
+                        field,
+                        "static contributions do not bind executable entries",
+                    ));
+                }
+                continue;
+            }
             if matches!(contribution.payload, ExtensionContributionPayload::Asset(_)) {
                 if contribution.entry_id.is_some() || contribution.configuration_page.is_some() {
                     return Err(invalid(
@@ -254,6 +273,25 @@ impl ExtensionManifest {
                     &field,
                     "entry contract does not implement this contribution",
                 ));
+            }
+            if matches!(
+                contribution.payload,
+                ExtensionContributionPayload::McpServer(ExtensionMcpServer {
+                    transport: ExtensionMcpTransport::LocalProcess { .. },
+                    ..
+                })
+            ) {
+                let program = entry.path.as_deref().ok_or_else(|| {
+                    invalid(&field, "MCP stdio entries require a package program path")
+                })?;
+                if !entry.capabilities.iter().any(|capability| {
+                    matches!(capability, Capability::ProcessExec { program: requested } if requested.as_ref() == program)
+                }) {
+                    return Err(invalid(
+                        &field,
+                        "MCP stdio requires an exact process_exec capability request for its entry path",
+                    ));
+                }
             }
             if let Some(page_id) = &contribution.configuration_page {
                 if contribution.point != ExtensionPoint::AudioProvider {
@@ -287,7 +325,8 @@ fn normalize_entry(
         return Err(invalid(&field, "supported_hosts must not be empty"));
     }
     if let Some(schema) = &entry.settings_schema {
-        validate_package_path(schema).map_err(|reason| invalid(format!("{field}.settings_schema"), reason))?;
+        validate_package_path(schema)
+            .map_err(|reason| invalid(format!("{field}.settings_schema"), reason))?;
     }
     let entry_kind = entry_kind(entry.contract);
     if entry_kind == EntryKind::Resource {
@@ -316,6 +355,9 @@ fn normalize_entry(
                 "unsupported API version for entry contract",
             ));
         }
+    }
+    if entry.contract == EntryContract::McpServerStdio && entry.api_version != Version::new(1, 0, 0) {
+        return Err(invalid(&field, "unsupported MCP stdio entry API version"));
     }
     if entry_kind == EntryKind::Nsh {
         if entry
@@ -438,18 +480,23 @@ fn normalize_entry(
 
 fn entry_kind(contract: EntryContract) -> EntryKind {
     match contract {
-        EntryContract::ConfigurationPage => EntryKind::Nsh,
+        EntryContract::ConfigurationPage | EntryContract::NshUiSurface => EntryKind::Nsh,
         EntryContract::WebviewBundle => EntryKind::Webview,
         EntryContract::ResourceBundle => EntryKind::Resource,
         EntryContract::BuiltinBundle => EntryKind::Builtin,
         EntryContract::SystemNativeToolchain => EntryKind::SystemNativeToolchain,
+        EntryContract::McpServerStdio => EntryKind::McpServerStdio,
         _ => EntryKind::Wasm,
     }
 }
 
 pub fn validate_icon_path(path: &str) -> Result<(), &'static str> {
     validate_package_path(path)?;
-    if std::path::Path::new(path).extension().and_then(|v| v.to_str()) != Some("svg") {
+    if std::path::Path::new(path)
+        .extension()
+        .and_then(|v| v.to_str())
+        != Some("svg")
+    {
         return Err("expected a package-relative .svg file");
     }
     Ok(())
@@ -467,6 +514,116 @@ pub fn validate_package_path(path: &str) -> Result<(), &'static str> {
         return Err(
             "expected a normalized relative path without empty, dot, parent, drive or backslash components",
         );
+    }
+    Ok(())
+}
+
+pub fn validate_mcp_endpoint(endpoint: &str) -> Result<(), &'static str> {
+    let rest = endpoint
+        .strip_prefix("https://")
+        .or_else(|| endpoint.strip_prefix("http://"))
+        .ok_or("expected an absolute HTTP or HTTPS endpoint")?;
+    if endpoint
+        .bytes()
+        .any(|byte| byte.is_ascii_whitespace() || byte.is_ascii_control())
+        || endpoint.contains('?')
+        || endpoint.contains('#')
+        || endpoint.contains('\\')
+    {
+        return Err("endpoint contains unsupported query, fragment, whitespace, control, or backslash");
+    }
+    let authority = rest.split(['/', '?']).next().unwrap_or_default();
+    if authority.is_empty() || authority.contains('@') {
+        return Err("endpoint must have a host and no embedded credentials");
+    }
+    let port = if let Some(bracketed) = authority.strip_prefix('[') {
+        let (host, suffix) = bracketed
+            .split_once(']')
+            .ok_or("endpoint has an invalid host")?;
+        if host.parse::<std::net::Ipv6Addr>().is_err() {
+            return Err("endpoint has an invalid host");
+        }
+        let port = if suffix.is_empty() {
+            None
+        } else {
+            Some(
+                suffix
+                    .strip_prefix(':')
+                    .ok_or("endpoint has an invalid port")?,
+            )
+        };
+        port
+    } else {
+        let (host, port) = match authority.split_once(':') {
+            Some((host, port)) => (host, Some(port)),
+            None => (authority, None),
+        };
+        if host.is_empty()
+            || host.starts_with('.')
+            || host.ends_with('.')
+            || host.contains("..")
+            || !host
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-'))
+        {
+            return Err("endpoint has an invalid host");
+        }
+        port
+    };
+    if let Some(port) = port
+        && (port.is_empty() || port.parse::<u16>().is_err())
+    {
+        return Err("endpoint has an invalid port");
+    }
+    Ok(())
+}
+
+fn validate_contribution_payload(
+    payload: &ExtensionContributionPayload,
+) -> Result<(), &'static str> {
+    match payload {
+        ExtensionContributionPayload::Skill(skill) => {
+            if skill.title.trim().is_empty() {
+                return Err("skill title must not be empty");
+            }
+            validate_package_path(&skill.skill_md)?;
+            if !skill.skill_md.ends_with("/SKILL.md") && skill.skill_md != "SKILL.md" {
+                return Err("skill instructions path must name SKILL.md");
+            }
+            let mut roots = BTreeSet::new();
+            for root in &skill.resource_roots {
+                validate_package_path(root)?;
+                if !roots.insert(root) {
+                    return Err("skill resource roots must be unique");
+                }
+            }
+            let mut operations = BTreeSet::new();
+            for operation in &skill.reference_operations {
+                if !operations.insert(*operation) {
+                    return Err("skill reference operations must be unique");
+                }
+            }
+        }
+        ExtensionContributionPayload::McpServer(server) => {
+            if server.title.trim().is_empty() {
+                return Err("MCP server title must not be empty");
+            }
+            match &server.transport {
+                ExtensionMcpTransport::Http { endpoint } => validate_mcp_endpoint(endpoint)?,
+                ExtensionMcpTransport::LocalProcess { args } => {
+                    if args.len() > 128
+                        || args.iter().any(|arg| arg.contains('\0') || arg.len() > 8192)
+                        || args.iter().map(String::len).sum::<usize>() > 65536
+                    {
+                        return Err("MCP stdio arguments contain NUL or exceed the argument budget");
+                    }
+                }
+            }
+        }
+        ExtensionContributionPayload::UiSurface(surface) if surface.title.trim().is_empty() => {
+            return Err("UI surface title must not be empty");
+        }
+        _ => {}
     }
     Ok(())
 }
@@ -554,6 +711,15 @@ fn decode_payload(
         }
         ExtensionPointPayloadKind::AudioDspBackend => {
             ExtensionContributionPayload::AudioDspBackend(decode(definition, id, value)?)
+        }
+        ExtensionPointPayloadKind::Skill => {
+            ExtensionContributionPayload::Skill(decode(definition, id, value)?)
+        }
+        ExtensionPointPayloadKind::McpServer => {
+            ExtensionContributionPayload::McpServer(decode(definition, id, value)?)
+        }
+        ExtensionPointPayloadKind::UiSurface => {
+            ExtensionContributionPayload::UiSurface(decode(definition, id, value)?)
         }
     })
 }

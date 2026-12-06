@@ -34,6 +34,8 @@ nsh test packages/ui/tests --jobs 1
 
 ## 主仓迁移
 
-Rust 路径依赖改到 `rust/crates/*`。主仓清单调用方使用 `NormalizedExtensionManifest.entries` 逐入口装配运行时和权限。贡献通过 `entry_id` 找内核，通过 `configuration_page` 找配置页。页面入口使用 `RuntimeKind::Nsh`、`HostTopologyNode::NshUiHost` 与 `RunningLocationTarget::NshSurface`。
+Rust 路径依赖改到 `rust/crates/*`。主仓清单调用方使用 `NormalizedExtensionManifest.entries` 逐入口装配运行时和权限。静态 Skill 和 HTTP MCP 声明不绑定执行入口。本地 MCP 通过 `entry_id` 绑定 `McpServerStdio`，程序从入口 `path` 读取，`transport.args` 逐项传递。入口的精确 `ProcessExec` 请求不代替宿主的实际授权检查。
 
-宿主采用 `PageRequest::parse` 作为 bridge 输入边界，并实现页面和开发协议。schema 2 与包级单入口字段不再由 SDK 解析。主仓需整体迁移这些调用方后再集成本 SDK 版本。
+通用 NSH UI 贡献通过 `entry_id` 绑定 `NshUiSurface`，音源仍通过 `configuration_page` 绑定 `ConfigurationPage`。使用 `ExtensionContributionRef` 作为贡献身份，使用 `ExtensionEntryRef` 表示入口引用。manifest 不授予资源读取、网络连接或进程执行权限。
+
+宿主按入口契约采用 `PageRequest::parse` 或 `UiSurfaceRequest::parse` 作为 bridge 输入边界，并实现页面和开发协议。通用 surface 通过现有页面通道传递环境和生命周期消息，不提供配置状态。schema 2 与包级单入口字段不再由 SDK 解析。主仓需整体迁移这些调用方后再集成本 SDK 版本。

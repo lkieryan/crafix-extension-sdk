@@ -7,16 +7,18 @@ mod schema;
 
 pub use contributions::{
     ExtensionAgentServer, ExtensionAgentServerTarget, ExtensionAudioDspBackend, ExtensionCommand,
-    ExtensionContributes, ExtensionPlaybackHook, ExtensionProvider, ExtensionWebViewPage,
+    ExtensionContributes, ExtensionMcpServer, ExtensionMcpTransport, ExtensionPlaybackHook,
+    ExtensionProvider, ExtensionSkill, ExtensionSkillReferenceOperation, ExtensionUiSurface,
+    ExtensionWebViewPage,
 };
 pub use model::{
     ExtensionEntry, ExtensionManifest, ExtensionManifestActivation, ManifestNormalizeError,
-    validate_icon_path, validate_package_path,
+    validate_icon_path, validate_mcp_endpoint, validate_package_path,
 };
 pub use normalized::{
     ExtensionActivationEvent, ExtensionActivationPlan, ExtensionAssetContribution,
-    ExtensionContributionPayload, ExtensionContributionRegistration, ExtensionPlacementInfo,
-    ExtensionPoint, NormalizedExtensionEntry, NormalizedExtensionManifest,
+    ExtensionContributionPayload, ExtensionContributionRef, ExtensionContributionRegistration,
+    ExtensionPlacementInfo, ExtensionPoint, NormalizedExtensionEntry, NormalizedExtensionManifest,
     NormalizedExtensionPackage,
 };
 pub use registry::{

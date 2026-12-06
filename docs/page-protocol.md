@@ -1,12 +1,22 @@
 # 页面宿主协议
 
-`rust/crates/spec/src/page.rs` 定义 protocol 2。`schema/` 中的 JSON Schema 与 `packages/ui/src/internal/generated/` 中的类型由该文件生成。传输通道为 `crafyx.extension.page`，事件通道为 `crafyx.extension.page.event`。单条消息最多 256 KiB，JSON 深度最多 32 层。
+`rust/crates/spec/src/page.rs` 和 `surface.rs` 定义 protocol 2。`schema/` 中的 JSON Schema 与 `packages/ui/src/internal/generated/` 中的类型由 Rust 契约生成。传输通道为 `crafyx.extension.page`，事件通道为 `crafyx.extension.page.event`。单条消息最多 256 KiB，JSON 深度最多 32 层。
 
 ## 页面身份
 
 宿主通过 NSH `host.params` 提供 `PageBootstrap`。字段 `page_id` 标识本次配置页面会话，`package_digest` 为包内原始 `checksums.json` 字节的 SHA-256。会话同时绑定当前主体、配置目标、入口和包版本。绑定、权限判断与凭据保管属于宿主。
 
 页面 SDK 先订阅事件，再请求完整快照。后续环境按 `revision` 单调更新，配置按 `sequence` 单调更新。其他页面的事件与过期快照不会覆盖当前状态。公开快照在运行时递归冻结，在 TypeScript 中递归只读。作者使用独立状态保存草稿。
+
+## 通用 UI surface
+
+`nsh_ui_surface` 入口使用 `UiSurfaceBootstrap`，包含协议版本、`page_id`、`package_digest` 和 `PageEnvironment`。宿主按入口契约选择消息类型，通用 surface 与配置页共享传输通道、环境类型、关闭原因和错误类型。
+
+作者使用 `defineUiSurface(surface => ...)` 定义页面，或在 NSH owner 内调用 `connectUiSurface()`。`ready` 等待宿主环境快照；`environment` 是只读 Accessor；`closed` 返回宿主确认的关闭原因或 `null`；`error` 返回最近一次请求或协议错误。通用 surface 不带 `ConfigurationState`。
+
+`UiSurfaceCommand` 只接受 `refresh`、`detach` 和 `request_close`。`UiSurfaceRequest::parse` 校验消息字节限制、字段和标识符。宿主仍须核对请求是否属于当前入口、主体和会话。`requestClose()` 等待 `accepted` 或 `closed`；`accepted` 只代表宿主已接收请求，后续关闭事件才设置 `closed`。事件只有环境更新和关闭。配置操作、工具栏动作和任意宿主命令不属于该接口。
+
+`dispose()` 和 owner 卸载取消本地等待、注销事件，并发送一次 `detach`。本地释放不会推断宿主关闭原因。宿主确认关闭后，SDK 拒绝后续请求并忽略迟到消息。宿主必须在页面失联、权限撤销或包替换时独立回收会话。
 
 ## 配置生命周期
 
@@ -44,4 +54,4 @@
 
 宿主从已验证的包内容读取 JavaScript `bundle.js` 与关联资源。SDK 包工具拒绝 `.nshc` 字节码。NSH 的未受信字节码加载不能作为第三方页面入口。
 
-宿主必须按入口绑定受限 bridge，不能把整个 Store、完整宿主命令集合或原生能力直接交给页面。NSH capability 声明是作者需求，实际授权由宿主决定。schema 3 的 `configuration_page` 与 `NshSurface` 位置标识原生配置页。
+宿主必须按入口绑定受限 bridge，不能把整个 Store、完整宿主命令集合或原生能力直接交给页面。NSH capability 声明是作者需求，实际授权由宿主决定。schema 3 的 `configuration_page` 和 `nsh_ui_surface` 均使用 `NshSurface` 位置，由入口契约区分配置页和通用界面。
