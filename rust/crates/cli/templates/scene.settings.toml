@@ -1,0 +1,12 @@
+schema_version = 1
+
+[fields.compact]
+kind = "boolean"
+title = "紧凑排版"
+default = false
+
+[fields.accent]
+kind = "choice"
+title = "强调色"
+default = "#a7d8d0"
+options = [{ value = "#a7d8d0", title = "青绿" }, { value = "#d6b5ef", title = "淡紫" }]

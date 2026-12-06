@@ -4,6 +4,8 @@
 
 每个执行入口声明 `contract`、`path`、`api_version`、`supported_hosts` 和自己的 `capabilities`。NSH 配置页另需 `nsh_version`，且仅支持 client。页面入口是 UTF-8 JavaScript `.js` 文件。
 
+`playback_scene` 入口使用 API `1.0.0`、`nsh_version` 和 client/UI placement，绑定 `contributes.playback_scenes`。贡献声明 `title`、`entry` 和包内静态图片 `preview`。`settings_schema` 指向场景专属 TOML，格式由 `scene-settings.schema.json` 描述。完整创建流程见[播放场景](../docs/create-playback-scene.md)。场景消息 schema 为 `scene-bootstrap`、`scene-request`、`scene-response` 和 `scene-event`。
+
 贡献的 `entry` 引用匹配契约的内核入口。音源贡献可声明 `configuration_page` 引用配置页。主题和其他资源贡献直接引用资源，不需要虚设运行时。多个业务契约可以放在不同入口，权限不会合并为包级许可。
 
 `skills` 是静态声明，不绑定执行入口。Skill 的 `skill_md` 必须指向包内 `SKILL.md`，`resource_roots` 声明可解析引用的包目录，`reference_operations` 列出宿主可提供的静态 `read` 或 `list` 操作。操作声明不授予文件、进程或宿主调用权限。

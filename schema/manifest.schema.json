@@ -114,6 +114,66 @@
           "type": "object"
         },
         {
+          "properties": {
+            "kind": {
+              "const": "playback_read",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "lyrics_read",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "queue_read",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "resource_read",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "playback_control",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
           "description": "Permission to participate in realtime audio processing.",
           "properties": {
             "kind": {
@@ -209,6 +269,7 @@
         "playback_hook_component",
         "webview_bundle",
         "configuration_page",
+        "playback_scene",
         "nsh_ui_surface",
         "mcp_server_stdio",
         "resource_bundle",
@@ -385,6 +446,7 @@
         "ai_service",
         "audio_processor",
         "webview_page",
+        "playback_scene",
         "playback_hook",
         "theme",
         "icon_theme",

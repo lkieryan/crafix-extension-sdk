@@ -11,6 +11,7 @@ pub enum ExtensionPointPayloadKind {
     Command,
     Provider,
     WebviewPage,
+    PlaybackScene,
     PlaybackHook,
     Asset,
     AgentServer,
@@ -25,6 +26,7 @@ pub enum ExtensionPointIndexKind {
     Command,
     Provider,
     WebviewPage,
+    PlaybackScene,
     PlaybackHook,
     Asset,
     AgentServer,
@@ -106,6 +108,9 @@ impl ExtensionPointDefinition {
             ) | (
                 ExtensionPointPayloadKind::WebviewPage,
                 ExtensionContributionPayload::WebviewPage(_)
+            ) | (
+                ExtensionPointPayloadKind::PlaybackScene,
+                ExtensionContributionPayload::PlaybackScene(_)
             ) | (
                 ExtensionPointPayloadKind::PlaybackHook,
                 ExtensionContributionPayload::PlaybackHook(_)
@@ -233,6 +238,25 @@ const AUDIO_DSP_BACKEND_ENTITLEMENTS: &[ExtensionEntitlement] = &[
 ];
 
 const EXTENSION_POINT_DEFINITIONS: &[ExtensionPointDefinition] = &[
+    ExtensionPointDefinition {
+        point: ExtensionPoint::PlaybackScene,
+        manifest_key: "playback_scenes",
+        label: "playback scene",
+        payload_kind: ExtensionPointPayloadKind::PlaybackScene,
+        index_kind: ExtensionPointIndexKind::PlaybackScene,
+        implicit_activation: ExtensionPointImplicitActivationKind::OnContribution,
+        allowed_entry_contracts: &[EntryContract::PlaybackScene],
+        allowed_extension_tiers: SANDBOX_TIER,
+        allowed_runtime_kinds: &[RuntimeKind::Nsh],
+        allowed_host_placements: UI_PLACEMENT,
+        required_entitlements: EMPTY_ENTITLEMENTS,
+        typed_contract: Some("crafyx.extension.scene.v1"),
+        preflight_probe: None,
+        fail_closed_policy: Some("retain_active_scene"),
+        topology_node: Some(HostTopologyNode::NshUiHost),
+        runtime_dispatch_entry_contract: None,
+        runtime_dispatch_handler_kind: None,
+    },
     ExtensionPointDefinition {
         point: ExtensionPoint::Command,
         manifest_key: "commands",

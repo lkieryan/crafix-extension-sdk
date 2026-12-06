@@ -1,6 +1,6 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use crafyx_extension_package::{
-    Checksums, PackageLimits, SigningIdentity, TrustedKeys, extract_verified, package_digest,
+    Checksums, PackageLimits, TrustedKeys, extract_verified, package_digest,
 };
 use std::{
     fs,
@@ -27,7 +27,14 @@ fn resource_project_builds_checks_and_produces_a_verified_signed_package() {
     let source = project(temp.path());
     let brand = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle r="12" fill="#0084ff"/></svg>"##;
     let manifest = source.join("extension.toml");
-    fs::write(&manifest, format!("icon='assets/brand.svg'\n{}", fs::read_to_string(&manifest).unwrap())).unwrap();
+    fs::write(
+        &manifest,
+        format!(
+            "icon='assets/brand.svg'\n{}",
+            fs::read_to_string(&manifest).unwrap()
+        ),
+    )
+    .unwrap();
     fs::create_dir(source.join("assets")).unwrap();
     fs::write(source.join("assets/brand.svg"), brand).unwrap();
     let target = temp.path().join("target");
@@ -55,7 +62,7 @@ fn resource_project_builds_checks_and_produces_a_verified_signed_package() {
         .arg("--output")
         .arg(&package)
         .args(["--key-id", "test", "--key-file"])
-        .arg(key)
+        .arg(&key)
         .output()
         .unwrap();
     assert!(
@@ -63,11 +70,29 @@ fn resource_project_builds_checks_and_produces_a_verified_signed_package() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let identity = SigningIdentity::new("test".into(), [9; 32]).unwrap();
-    let mut trusted = TrustedKeys::default();
-    trusted
-        .insert("test".into(), identity.public_key())
+    let exported = cli()
+        .args(["public-key", "--key-id", "test", "--key-file"])
+        .arg(&key)
+        .output()
         .unwrap();
+    assert!(
+        exported.status.success(),
+        "{}",
+        String::from_utf8_lossy(&exported.stderr)
+    );
+    assert!(exported.stderr.is_empty());
+    let public_key: serde_json::Value = serde_json::from_slice(&exported.stdout).unwrap();
+    assert_eq!(public_key.as_object().unwrap().len(), 3);
+    assert_eq!(public_key["id"], "test");
+    assert_eq!(public_key["algorithm"], "ed25519");
+    assert!(exported.stdout.len() <= 16 * 1024);
+    let public_key: [u8; 32] = STANDARD
+        .decode(public_key["public_key_base64"].as_str().unwrap())
+        .unwrap()
+        .try_into()
+        .unwrap();
+    let mut trusted = TrustedKeys::default();
+    trusted.insert("test".into(), public_key).unwrap();
     let installed = extract_verified(
         &package,
         &temp.path().join("installed"),
@@ -76,11 +101,21 @@ fn resource_project_builds_checks_and_produces_a_verified_signed_package() {
     )
     .unwrap();
     assert_eq!(installed.manifest.name, "Theme");
-    assert_eq!(installed.normalized.package.icon.as_deref(), Some("assets/brand.svg"));
+    assert_eq!(
+        installed.normalized.package.icon.as_deref(),
+        Some("assets/brand.svg")
+    );
     let retained = &installed.files["assets/brand.svg"];
     assert_eq!(fs::read_to_string(retained).unwrap(), brand);
     fs::write(retained, brand.replace("#0084ff", "#ffffff")).unwrap();
-    assert!(crafyx_extension_package::verify_directory(&temp.path().join("installed"), &trusted, PackageLimits::default()).is_err());
+    assert!(
+        crafyx_extension_package::verify_directory(
+            &temp.path().join("installed"),
+            &trusted,
+            PackageLimits::default()
+        )
+        .is_err()
+    );
     assert!(!installed.files.contains_key("extension.build.toml"));
 }
 
@@ -118,7 +153,11 @@ args = ["--stdio"]
 "#,
     )
     .unwrap();
-    fs::write(source.join("extension.build.toml"), "[entries.server]\nkind = 'artifact'\npath = 'tools/server'\n").unwrap();
+    fs::write(
+        source.join("extension.build.toml"),
+        "[entries.server]\nkind = 'artifact'\npath = 'tools/server'\n",
+    )
+    .unwrap();
     fs::write(source.join("skills/guide/SKILL.md"), "# Guide\n").unwrap();
     fs::write(
         source.join("skills/guide/references/topic.md"),
@@ -143,13 +182,15 @@ args = ["--stdio"]
         "{}",
         String::from_utf8_lossy(&result.stderr)
     );
-    let package = crafyx_extension_package::PackageInventory::read(
-        &output,
-        PackageLimits::default(),
-    )
-    .unwrap();
+    let package =
+        crafyx_extension_package::PackageInventory::read(&output, PackageLimits::default())
+            .unwrap();
     assert!(package.files.contains_key("skills/guide/SKILL.md"));
-    assert!(package.files.contains_key("skills/guide/references/topic.md"));
+    assert!(
+        package
+            .files
+            .contains_key("skills/guide/references/topic.md")
+    );
     assert!(package.files.contains_key("tools/server"));
 }
 
@@ -160,7 +201,9 @@ fn contribution_resources_reuse_identical_artifacts_but_reject_conflicting_conte
     for directory in ["ui", "prebuilt", "skills"] {
         fs::create_dir_all(source.join(directory)).unwrap();
     }
-    fs::write(source.join("extension.toml"), r#"
+    fs::write(
+        source.join("extension.toml"),
+        r#"
 schema_version = 3
 id = "test.surface"
 name = "Surface"
@@ -178,8 +221,14 @@ entry = "panel"
 title = "Guide"
 skill_md = "skills/SKILL.md"
 resource_roots = ["ui"]
-"#).unwrap();
-    fs::write(source.join("extension.build.toml"), "[entries.panel]\nkind='artifact'\npath='prebuilt/bundle.js'\n").unwrap();
+"#,
+    )
+    .unwrap();
+    fs::write(
+        source.join("extension.build.toml"),
+        "[entries.panel]\nkind='artifact'\npath='prebuilt/bundle.js'\n",
+    )
+    .unwrap();
     fs::write(source.join("skills/SKILL.md"), "# Guide\n").unwrap();
     fs::write(source.join("prebuilt/bundle.js"), "export default {};\n").unwrap();
     for (label, contents, succeeds) in [
@@ -188,14 +237,32 @@ resource_roots = ["ui"]
     ] {
         fs::write(source.join("ui/bundle.js"), contents).unwrap();
         let output = temp.path().join(label);
-        let result = cli().arg("build").arg("--project").arg(&source)
-            .arg("--target-dir").arg(temp.path().join("target"))
-            .arg("--output").arg(&output).output().unwrap();
-        assert_eq!(result.status.success(), succeeds, "{}", String::from_utf8_lossy(&result.stderr));
+        let result = cli()
+            .arg("build")
+            .arg("--project")
+            .arg(&source)
+            .arg("--target-dir")
+            .arg(temp.path().join("target"))
+            .arg("--output")
+            .arg(&output)
+            .output()
+            .unwrap();
+        assert_eq!(
+            result.status.success(),
+            succeeds,
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
         if succeeds {
-            assert_eq!(fs::read_to_string(output.join("ui/bundle.js")).unwrap(), contents);
+            assert_eq!(
+                fs::read_to_string(output.join("ui/bundle.js")).unwrap(),
+                contents
+            );
         } else {
-            assert!(String::from_utf8_lossy(&result.stderr).contains("multiple build inputs produce ui/bundle.js"));
+            assert!(
+                String::from_utf8_lossy(&result.stderr)
+                    .contains("multiple build inputs produce ui/bundle.js")
+            );
             assert!(!output.exists());
         }
     }
@@ -314,4 +381,224 @@ fn development_rejects_non_loopback_endpoints() {
         .unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("loopback"));
+}
+
+#[test]
+fn artifact_scene_check_and_pack_require_the_host_channel_declaration() {
+    for declaration in [
+        None,
+        Some("{\"host\":["),
+        Some(r#"{"host":["crafyx.extension.page"]}"#),
+        Some(r#"{"host":["crafyx.extension.scene"]}"#),
+    ] {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("scene");
+        fs::create_dir_all(source.join("ui")).unwrap();
+        let assets = if declaration.is_some() {
+            "['preview.svg','ui/capabilities.json']"
+        } else {
+            "['preview.svg']"
+        };
+        fs::write(source.join("extension.toml"), format!(
+            "schema_version=3\nid='test.scene'\nname='Scene'\nversion='1.0.0'\nassets={assets}\n[entries.scene]\ncontract='playback_scene'\npath='ui/bundle.js'\napi_version='1.0.0'\nnsh_version='=0.8.0'\nsupported_hosts=['client']\n[contributes.playback_scenes.main]\nentry='scene'\ntitle='Scene'\npreview='preview.svg'\n"
+        )).unwrap();
+        fs::write(
+            source.join("extension.build.toml"),
+            "[entries.scene]\nkind='artifact'\npath='ui/bundle.js'\n",
+        )
+        .unwrap();
+        fs::write(source.join("ui/bundle.js"), "export {};\n").unwrap();
+        fs::write(
+            source.join("preview.svg"),
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 40'/>",
+        )
+        .unwrap();
+        if let Some(declaration) = declaration {
+            fs::write(source.join("ui/capabilities.json"), declaration).unwrap();
+        }
+        let key = temp.path().join("key");
+        fs::write(&key, [9u8; 32]).unwrap();
+        let expected_success = declaration == Some(r#"{"host":["crafyx.extension.scene"]}"#);
+        for action in ["check", "pack"] {
+            let mut command = cli();
+            command
+                .arg(action)
+                .arg("--project")
+                .arg(&source)
+                .arg("--target-dir")
+                .arg(temp.path().join("target"))
+                .env("NSH", "nsh-must-not-run-for-an-artifact")
+                .env("CARGO", "cargo-must-not-run-for-an-artifact");
+            let archive = temp.path().join("scene.tar.gz");
+            if action == "pack" {
+                command
+                    .arg("--output")
+                    .arg(&archive)
+                    .args(["--key-id", "test", "--key-file"])
+                    .arg(&key);
+            }
+            let output = command.output().unwrap();
+            assert_eq!(
+                output.status.success(),
+                expected_success,
+                "{action}, {declaration:?}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            if !expected_success {
+                assert!(!archive.exists());
+            }
+        }
+    }
+}
+
+#[test]
+fn public_key_export_accepts_raw_and_base64_seeds_without_exporting_the_seed() {
+    let temp = tempfile::tempdir().unwrap();
+    let seed = [
+        0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60, 0xba, 0x84, 0x4a, 0xf4, 0x92, 0xec, 0x2c,
+        0xc4, 0x44, 0x49, 0xc5, 0x69, 0x7b, 0x32, 0x69, 0x19, 0x70, 0x3b, 0xac, 0x03, 0x1c, 0xae,
+        0x7f, 0x60,
+    ];
+    let expected = serde_json::json!({
+        "id": "author-key",
+        "algorithm": "ed25519",
+        "public_key_base64": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="
+    });
+    let key = temp.path().join("signing.key");
+    for bytes in [
+        seed.to_vec(),
+        format!("{}\n", STANDARD.encode(seed)).into_bytes(),
+    ] {
+        fs::write(&key, bytes).unwrap();
+        let output = cli()
+            .args(["public-key", "--key-id", "author-key", "--key-file"])
+            .arg(&key)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(output.stderr.is_empty());
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap(),
+            expected
+        );
+        assert!(!String::from_utf8_lossy(&output.stdout).contains(&STANDARD.encode(seed)));
+    }
+}
+
+#[test]
+fn public_key_export_rejects_invalid_input_without_emitting_json() {
+    let temp = tempfile::tempdir().unwrap();
+    let key = temp.path().join("signing.key");
+    for (key_id, bytes) in [
+        ("".to_owned(), vec![9; 32]),
+        ("x".repeat(129), vec![9; 32]),
+        ("invalid\nidentifier".to_owned(), vec![9; 32]),
+        ("valid".to_owned(), STANDARD.encode([9; 31]).into_bytes()),
+        ("valid".to_owned(), vec![b'A'; 1025]),
+    ] {
+        fs::write(&key, bytes).unwrap();
+        let output = cli()
+            .args(["public-key", "--key-id", &key_id, "--key-file"])
+            .arg(&key)
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        assert!(output.stdout.is_empty());
+        assert!(!output.stderr.is_empty());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn scene_initialization_uses_only_the_nsh_tool_and_generates_a_valid_scene_project() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir().unwrap();
+    let nsh = temp.path().join("nsh-contract-fixture");
+    fs::write(&nsh, "#!/bin/sh\n[ \"$1\" = check ] || exit 21\n[ -f \"$2/scene.tsx\" ] || exit 22\n[ -f \"$2/nsh.json\" ] || exit 23\n").unwrap();
+    fs::set_permissions(&nsh, fs::Permissions::from_mode(0o755)).unwrap();
+    let destination = temp.path().join("my-scene");
+    let sdk = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../..")
+        .canonicalize()
+        .unwrap();
+    let output = cli()
+        .arg("init")
+        .arg(&destination)
+        .args(["--template", "playback-scene", "--sdk-path"])
+        .arg(&sdk)
+        .env("NSH", nsh)
+        .env("CARGO", "cargo-must-not-run-for-a-pure-scene")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let manifest: extension_core::ExtensionManifest =
+        toml::from_str(&fs::read_to_string(destination.join("extension.toml")).unwrap()).unwrap();
+    let normalized = manifest.normalize().unwrap();
+    assert_eq!(normalized.entries.len(), 1);
+    assert_eq!(
+        normalized.entries["scene"].entry_contract,
+        extension_core::EntryContract::PlaybackScene
+    );
+    let config: serde_json::Value =
+        serde_json::from_slice(&fs::read(destination.join("ui/nsh.json")).unwrap()).unwrap();
+    assert_eq!(
+        config["dependencies"]["crafyx-extension-ui"]["path"],
+        sdk.to_str().unwrap()
+    );
+    assert!(!destination.join("core").exists());
+    assert!(!destination.join("Cargo.lock").exists());
+    assert!(destination.join("assets/preview.svg").exists());
+    let schema: extension_core::scene_settings::SceneSettingsSchema =
+        toml::from_str(&fs::read_to_string(destination.join("scene.settings.toml")).unwrap())
+            .unwrap();
+    schema.validate_values(&schema.defaults().unwrap()).unwrap();
+}
+
+#[test]
+#[ignore = "requires NSH 0.8.0; set NSH to the real executable and run with --ignored"]
+fn scene_template_typechecks_with_real_nsh_0_8() {
+    let nsh = std::env::var_os("NSH").unwrap_or_else(|| "nsh".into());
+    let version = Command::new(&nsh).arg("--version").output().unwrap();
+    assert!(
+        version.status.success(),
+        "{}",
+        String::from_utf8_lossy(&version.stderr)
+    );
+    let version = String::from_utf8_lossy(&version.stdout);
+    assert!(
+        version.split_whitespace().take(2).eq(["nsh", "0.8.0"]),
+        "{version}"
+    );
+    let temp = tempfile::tempdir().unwrap();
+    let destination = temp.path().join("my-scene");
+    let sdk = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../..")
+        .canonicalize()
+        .unwrap();
+    let output = cli()
+        .arg("init")
+        .arg(&destination)
+        .args(["--template", "playback-scene", "--sdk-path"])
+        .arg(&sdk)
+        .env("NSH", nsh)
+        .env("CARGO", "cargo-must-not-run-for-a-pure-scene")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(destination.join("ui/scene.tsx").is_file());
+    assert!(destination.join("ui/.nsh/tsconfig.json").is_file());
+    assert!(!destination.join("core").exists());
+    assert!(!destination.join("Cargo.lock").exists());
 }

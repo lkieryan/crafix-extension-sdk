@@ -11,8 +11,8 @@ use crate::types::{
 
 use super::contributions::{
     ExtensionAgentServer, ExtensionAudioDspBackend, ExtensionCommand, ExtensionMcpServer,
-    ExtensionPlaybackHook, ExtensionProvider, ExtensionSkill, ExtensionUiSurface,
-    ExtensionWebViewPage,
+    ExtensionPlaybackHook, ExtensionPlaybackScene, ExtensionProvider, ExtensionSkill,
+    ExtensionUiSurface, ExtensionWebViewPage,
 };
 use super::registry::ExtensionPointRuntimeHandlerKind;
 use super::schema::SchemaVersion;
@@ -30,6 +30,7 @@ pub enum ExtensionPoint {
     AiService,
     AudioProcessor,
     WebviewPage,
+    PlaybackScene,
     PlaybackHook,
     Theme,
     IconTheme,
@@ -75,6 +76,7 @@ pub enum ExtensionContributionPayload {
     Command(ExtensionCommand),
     Provider(ExtensionProvider),
     WebviewPage(ExtensionWebViewPage),
+    PlaybackScene(ExtensionPlaybackScene),
     PlaybackHook(ExtensionPlaybackHook),
     Asset(ExtensionAssetContribution),
     AgentServer(ExtensionAgentServer),
@@ -218,6 +220,7 @@ impl ExtensionContributionRegistration {
             ExtensionContributionPayload::Command(value) => value.when.as_deref(),
             ExtensionContributionPayload::Provider(value) => value.when.as_deref(),
             ExtensionContributionPayload::WebviewPage(value) => value.when.as_deref(),
+            ExtensionContributionPayload::PlaybackScene(value) => value.when.as_deref(),
             ExtensionContributionPayload::PlaybackHook(value) => value.when.as_deref(),
             ExtensionContributionPayload::Asset(_) => None,
             ExtensionContributionPayload::AgentServer(value) => value.when.as_deref(),
@@ -234,6 +237,7 @@ impl ExtensionContributionRegistration {
             ExtensionContributionPayload::Command(value) => Some(value.title.as_str()),
             ExtensionContributionPayload::Provider(value) => Some(value.title.as_str()),
             ExtensionContributionPayload::WebviewPage(value) => Some(value.title.as_str()),
+            ExtensionContributionPayload::PlaybackScene(value) => Some(value.title.as_str()),
             ExtensionContributionPayload::PlaybackHook(value) => Some(value.title.as_str()),
             ExtensionContributionPayload::Asset(_) => None,
             ExtensionContributionPayload::AgentServer(value) => Some(value.name.as_str()),
@@ -249,6 +253,7 @@ impl ExtensionContributionRegistration {
             ExtensionContributionPayload::Command(value) => value.description.as_deref(),
             ExtensionContributionPayload::Provider(value) => value.description.as_deref(),
             ExtensionContributionPayload::WebviewPage(value) => value.description.as_deref(),
+            ExtensionContributionPayload::PlaybackScene(value) => value.description.as_deref(),
             ExtensionContributionPayload::PlaybackHook(value) => value.description.as_deref(),
             ExtensionContributionPayload::Asset(_) => None,
             ExtensionContributionPayload::AgentServer(_) => None,
@@ -269,6 +274,7 @@ impl ExtensionContributionRegistration {
     pub fn package_resource_paths(&self) -> Vec<&str> {
         match &self.payload {
             ExtensionContributionPayload::Asset(value) => vec![value.path.as_str()],
+            ExtensionContributionPayload::PlaybackScene(value) => vec![value.preview.as_str()],
             ExtensionContributionPayload::Skill(value) => vec![value.skill_md.as_str()],
             _ => Vec::new(),
         }

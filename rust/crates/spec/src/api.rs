@@ -85,6 +85,7 @@ pub const fn wasm_api_contract(entry: EntryContract) -> Option<&'static WasmApiC
         EntryContract::AiServiceComponent => Some(&AI),
         EntryContract::PlaybackHookComponent => Some(&PLAYBACK_HOOK),
         EntryContract::ConfigurationPage
+        | EntryContract::PlaybackScene
         | EntryContract::NshUiSurface
         | EntryContract::McpServerStdio
         | EntryContract::WebviewBundle
