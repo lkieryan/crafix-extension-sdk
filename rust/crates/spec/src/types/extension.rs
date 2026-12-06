@@ -54,6 +54,8 @@ pub enum EntryKind {
     Builtin,
     /// Platform-owned native toolchain entry. Not a WASM sandbox peer.
     SystemNativeToolchain,
+    /// A package-owned MCP stdio program admitted through entry-scoped host grants.
+    McpServerStdio,
 }
 
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema))]
@@ -81,6 +83,8 @@ pub enum EntryContract {
     PlaybackHookComponent,
     WebviewBundle,
     ConfigurationPage,
+    NshUiSurface,
+    McpServerStdio,
     ResourceBundle,
     BuiltinBundle,
     SystemNativeToolchain,

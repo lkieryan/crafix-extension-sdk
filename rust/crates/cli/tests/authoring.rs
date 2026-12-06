@@ -85,6 +85,123 @@ fn resource_project_builds_checks_and_produces_a_verified_signed_package() {
 }
 
 #[test]
+fn build_copies_declared_skill_and_local_mcp_resources() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("resources");
+    fs::create_dir_all(source.join("skills/guide/references")).unwrap();
+    fs::create_dir_all(source.join("tools")).unwrap();
+    fs::write(
+        source.join("extension.toml"),
+        r#"
+schema_version = 3
+id = "test.resources"
+name = "Resources"
+version = "1.0.0"
+assets = ["skills"]
+[entries.server]
+contract = "mcp_server_stdio"
+path = "tools/server"
+api_version = "1.0.0"
+supported_hosts = ["client", "server"]
+capabilities = [{ kind = "process_exec", program = "tools/server" }]
+[contributes.skills.guide]
+title = "Guide"
+skill_md = "skills/guide/SKILL.md"
+resource_roots = ["skills/guide/references"]
+reference_operations = ["read"]
+[contributes.mcp_servers.local]
+title = "Local MCP"
+entry = "server"
+[contributes.mcp_servers.local.transport]
+kind = "local_process"
+args = ["--stdio"]
+"#,
+    )
+    .unwrap();
+    fs::write(source.join("extension.build.toml"), "[entries.server]\nkind = 'artifact'\npath = 'tools/server'\n").unwrap();
+    fs::write(source.join("skills/guide/SKILL.md"), "# Guide\n").unwrap();
+    fs::write(
+        source.join("skills/guide/references/topic.md"),
+        "Reference\n",
+    )
+    .unwrap();
+    fs::write(source.join("tools/server"), b"binary").unwrap();
+
+    let output = temp.path().join("package");
+    let result = cli()
+        .arg("build")
+        .arg("--project")
+        .arg(&source)
+        .arg("--target-dir")
+        .arg(temp.path().join("target"))
+        .arg("--output")
+        .arg(&output)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let package = crafyx_extension_package::PackageInventory::read(
+        &output,
+        PackageLimits::default(),
+    )
+    .unwrap();
+    assert!(package.files.contains_key("skills/guide/SKILL.md"));
+    assert!(package.files.contains_key("skills/guide/references/topic.md"));
+    assert!(package.files.contains_key("tools/server"));
+}
+
+#[test]
+fn contribution_resources_reuse_identical_artifacts_but_reject_conflicting_contents() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("surface");
+    for directory in ["ui", "prebuilt", "skills"] {
+        fs::create_dir_all(source.join(directory)).unwrap();
+    }
+    fs::write(source.join("extension.toml"), r#"
+schema_version = 3
+id = "test.surface"
+name = "Surface"
+version = "1.0.0"
+[entries.panel]
+contract = "nsh_ui_surface"
+path = "ui/bundle.js"
+api_version = "2.0.0"
+nsh_version = "=0.7.0"
+supported_hosts = ["client"]
+[contributes.ui_surfaces.panel]
+title = "Panel"
+entry = "panel"
+[contributes.skills.guide]
+title = "Guide"
+skill_md = "skills/SKILL.md"
+resource_roots = ["ui"]
+"#).unwrap();
+    fs::write(source.join("extension.build.toml"), "[entries.panel]\nkind='artifact'\npath='prebuilt/bundle.js'\n").unwrap();
+    fs::write(source.join("skills/SKILL.md"), "# Guide\n").unwrap();
+    fs::write(source.join("prebuilt/bundle.js"), "export default {};\n").unwrap();
+    for (label, contents, succeeds) in [
+        ("same", "export default {};\n", true),
+        ("conflict", "export default { conflict: true };\n", false),
+    ] {
+        fs::write(source.join("ui/bundle.js"), contents).unwrap();
+        let output = temp.path().join(label);
+        let result = cli().arg("build").arg("--project").arg(&source)
+            .arg("--target-dir").arg(temp.path().join("target"))
+            .arg("--output").arg(&output).output().unwrap();
+        assert_eq!(result.status.success(), succeeds, "{}", String::from_utf8_lossy(&result.stderr));
+        if succeeds {
+            assert_eq!(fs::read_to_string(output.join("ui/bundle.js")).unwrap(), contents);
+        } else {
+            assert!(String::from_utf8_lossy(&result.stderr).contains("multiple build inputs produce ui/bundle.js"));
+            assert!(!output.exists());
+        }
+    }
+}
+
+#[test]
 fn development_upload_uses_package_identity_and_reports_host_diagnostics() {
     let temp = tempfile::tempdir().unwrap();
     let source = project(temp.path());

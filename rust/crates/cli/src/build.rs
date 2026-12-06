@@ -3,6 +3,7 @@ use anyhow::{Context, bail};
 use crafyx_extension_package::{PackageInventory, PackageLimits};
 use extension_core::EntryContract;
 use std::{
+    collections::BTreeSet,
     fs,
     io::{BufRead, BufReader},
     path::{Path, PathBuf},
@@ -104,14 +105,7 @@ pub fn build(
         let target = staging.path().join(schema);
         if !target.exists() { copy_new(&project.source(schema)?, &target)?; }
     }
-    for contribution in &project.manifest.normalize()?.contributions {
-        if let Some(path) = contribution.relative_entry_path() {
-            let target = staging.path().join(path);
-            if !target.exists() {
-                copy_new(&project.source(path)?, &target)?;
-            }
-        }
-    }
+    copy_contribution_resources(project, staging.path())?;
     fs::write(
         staging.path().join("extension.toml"),
         toml::to_string_pretty(&project.manifest)?,
@@ -119,6 +113,63 @@ pub fn build(
     PackageInventory::read(staging.path(), PackageLimits::default())?;
     fs::rename(staging.path(), output)?;
     Ok(output.canonicalize()?)
+}
+
+fn copy_contribution_resources(project: &LoadedProject, staging: &Path) -> anyhow::Result<()> {
+    let mut copied = BTreeSet::new();
+    for contribution in &project.manifest.normalize()?.contributions {
+        for path in contribution.package_resource_paths() {
+            copy_contribution_file(project, staging, path, &mut copied)?;
+        }
+        for root in contribution.package_resource_roots() {
+            let source = project.source(root)?;
+            if !source.is_dir() {
+                bail!("contribution resource root is not a directory: {root}");
+            }
+            for item in walkdir::WalkDir::new(source).follow_links(false).min_depth(1) {
+                let item = item?;
+                if item.file_type().is_symlink() {
+                    bail!("contribution resource roots cannot contain symlinks");
+                }
+                if !item.file_type().is_file() {
+                    continue;
+                }
+                let relative = item.path().strip_prefix(&project.root)?;
+                let relative = relative
+                    .components()
+                    .map(|part| {
+                        part.as_os_str()
+                            .to_str()
+                            .context("contribution resource path must be UTF-8")
+                    })
+                    .collect::<anyhow::Result<Vec<_>>>()?
+                    .join("/");
+                copy_contribution_file(project, staging, &relative, &mut copied)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn copy_contribution_file(
+    project: &LoadedProject,
+    staging: &Path,
+    relative: &str,
+    copied: &mut BTreeSet<String>,
+) -> anyhow::Result<()> {
+    extension_core::manifest::validate_package_path(relative).map_err(anyhow::Error::msg)?;
+    if !copied.insert(relative.to_owned()) {
+        return Ok(());
+    }
+    let source = project.source(relative)?;
+    let destination = staging.join(relative);
+    if destination.exists() {
+        if destination.is_file() && fs::read(&source)? == fs::read(&destination)? {
+            return Ok(());
+        }
+        bail!("multiple build inputs produce {relative}");
+    }
+    copy_new(&source, &destination)
 }
 
 fn build_rust(

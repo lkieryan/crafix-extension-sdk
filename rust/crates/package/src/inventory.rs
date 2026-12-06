@@ -84,14 +84,20 @@ impl PackageInventory {
             .context("invalid extension manifest")?;
         let normalized = manifest.normalize()?;
         if let Some(icon) = &manifest.icon {
-            crate::read_package_icon(root, icon).with_context(|| format!("invalid package icon {icon}"))?;
+            crate::read_package_icon(root, icon)
+                .with_context(|| format!("invalid package icon {icon}"))?;
         }
         for entry in normalized.entries.values() {
             if let Some(schema) = &entry.settings_schema {
-                let file = files.get(schema).with_context(|| format!("missing settings schema {schema}"))?;
-                if fs::metadata(file)?.len() > 1024 * 1024 { bail!("settings schema exceeds 1 MiB: {schema}"); }
-                let _: serde_json::Map<String, serde_json::Value> = serde_json::from_reader(fs::File::open(file)?)
-                    .with_context(|| format!("invalid settings schema {schema}"))?;
+                let file = files
+                    .get(schema)
+                    .with_context(|| format!("missing settings schema {schema}"))?;
+                if fs::metadata(file)?.len() > 1024 * 1024 {
+                    bail!("settings schema exceeds 1 MiB: {schema}");
+                }
+                let _: serde_json::Map<String, serde_json::Value> =
+                    serde_json::from_reader(fs::File::open(file)?)
+                        .with_context(|| format!("invalid settings schema {schema}"))?;
             }
             if let Some(path) = &entry.path {
                 if !files.contains_key(path) {
@@ -113,9 +119,23 @@ impl PackageInventory {
             }
         }
         for contribution in &normalized.contributions {
-            if let Some(path) = contribution.relative_entry_path() {
+            for path in contribution.package_resource_paths() {
                 if !files.contains_key(path) {
                     bail!("missing contribution resource {path}");
+                }
+                if matches!(
+                    contribution.payload,
+                    extension_core::ExtensionContributionPayload::Skill(_)
+                ) && path.ends_with("SKILL.md")
+                {
+                    fs::read_to_string(&files[path])
+                        .with_context(|| format!("skill instructions must be UTF-8: {path}"))?;
+                }
+            }
+            for root in contribution.package_resource_roots() {
+                let prefix = format!("{root}/");
+                if !files.keys().any(|path| path.starts_with(&prefix)) {
+                    bail!("missing skill resource root {root}");
                 }
             }
         }

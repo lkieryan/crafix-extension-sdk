@@ -9,6 +9,43 @@ fn source(temp: &TempDir) -> std::path::PathBuf {
     fs::write(root.join("theme.json"), "{}").unwrap();
     root
 }
+
+fn resource_extension(temp: &TempDir) -> std::path::PathBuf {
+    let root = temp.path().join("resource-extension");
+    fs::create_dir_all(root.join("skills/guide/references")).unwrap();
+    fs::create_dir_all(root.join("tools")).unwrap();
+    fs::write(
+        root.join("extension.toml"),
+        r#"
+schema_version = 3
+id = "example.resources"
+name = "Resources"
+version = "1.0.0"
+[entries.server]
+contract = "mcp_server_stdio"
+path = "tools/server"
+api_version = "1.0.0"
+supported_hosts = ["client", "server"]
+capabilities = [{ kind = "process_exec", program = "tools/server" }]
+[contributes.skills.guide]
+title = "Guide"
+skill_md = "skills/guide/SKILL.md"
+resource_roots = ["skills/guide/references"]
+reference_operations = ["read", "list"]
+[contributes.mcp_servers.local]
+title = "Local MCP"
+entry = "server"
+[contributes.mcp_servers.local.transport]
+kind = "local_process"
+args = ["--stdio"]
+"#,
+    )
+    .unwrap();
+    fs::write(root.join("skills/guide/SKILL.md"), "# Guide\n").unwrap();
+    fs::write(root.join("skills/guide/references/topic.md"), "Reference\n").unwrap();
+    fs::write(root.join("tools/server"), b"binary").unwrap();
+    root
+}
 fn identity() -> SigningIdentity {
     SigningIdentity::new("test-key".into(), [7; 32]).unwrap()
 }
@@ -22,10 +59,16 @@ fn trust(identity: &SigningIdentity) -> TrustedKeys {
 #[test]
 fn snapshot_pins_a_signed_version_and_survives_replacement() {
     let temp = TempDir::new().unwrap();
-    let source = source(&temp); let key = identity(); let keys = trust(&key); let limits = PackageLimits::default();
-    let archive = temp.path().join("install.tar.gz"); pack(&source, &archive, &key, limits).unwrap();
-    let root = temp.path().join("installed"); extract_verified(&archive, &root, &keys, limits).unwrap();
-    let sums = fs::read(root.join(CHECKSUMS_FILENAME)).unwrap(); let signature = fs::read(root.join(SIGNATURE_FILENAME)).unwrap();
+    let source = source(&temp);
+    let key = identity();
+    let keys = trust(&key);
+    let limits = PackageLimits::default();
+    let archive = temp.path().join("install.tar.gz");
+    pack(&source, &archive, &key, limits).unwrap();
+    let root = temp.path().join("installed");
+    extract_verified(&archive, &root, &keys, limits).unwrap();
+    let sums = fs::read(root.join(CHECKSUMS_FILENAME)).unwrap();
+    let signature = fs::read(root.join(SIGNATURE_FILENAME)).unwrap();
     let digest = package_digest(&sums);
     assert!(signed_snapshot(&root, &"0".repeat(64), &keys, limits, temp.path()).is_err());
     assert!(signed_snapshot(&root, &digest, &TrustedKeys::default(), limits, temp.path()).is_err());
@@ -34,7 +77,8 @@ fn snapshot_pins_a_signed_version_and_survives_replacement() {
     assert!(signed_snapshot(&root, &digest, &keys, limits, temp.path()).is_err());
     let downloaded = temp.path().join("downloaded.tar.gz");
     std::io::copy(&mut file, &mut fs::File::create(&downloaded).unwrap()).unwrap();
-    let cache = temp.path().join("cache"); extract_verified(&downloaded, &cache, &keys, limits).unwrap();
+    let cache = temp.path().join("cache");
+    extract_verified(&downloaded, &cache, &keys, limits).unwrap();
     assert_eq!(fs::read(cache.join(CHECKSUMS_FILENAME)).unwrap(), sums);
     assert_eq!(fs::read(cache.join(SIGNATURE_FILENAME)).unwrap(), signature);
     assert_eq!(fs::read(cache.join("theme.json")).unwrap(), b"{}");
@@ -267,6 +311,29 @@ fn archive_metadata_is_also_subject_to_decompression_budget() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn package_inventory_checks_skill_and_local_mcp_files() {
+    let temp = TempDir::new().unwrap();
+    let root = resource_extension(&temp);
+    let package = PackageInventory::read(&root, PackageLimits::default()).unwrap();
+    assert_eq!(package.normalized.contributions.len(), 2);
+
+    fs::remove_file(root.join("skills/guide/references/topic.md")).unwrap();
+    assert!(PackageInventory::read(&root, PackageLimits::default()).is_err());
+    fs::write(root.join("skills/guide/references/topic.md"), "Reference\n").unwrap();
+
+    fs::remove_file(root.join("tools/server")).unwrap();
+    assert!(PackageInventory::read(&root, PackageLimits::default()).is_err());
+}
+
+#[test]
+fn skill_instructions_must_be_utf8() {
+    let temp = TempDir::new().unwrap();
+    let root = resource_extension(&temp);
+    fs::write(root.join("skills/guide/SKILL.md"), [0xff, 0xfe]).unwrap();
+    assert!(PackageInventory::read(&root, PackageLimits::default()).is_err());
 }
 
 #[test]

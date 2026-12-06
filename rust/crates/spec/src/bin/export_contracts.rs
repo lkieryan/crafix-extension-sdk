@@ -1,4 +1,4 @@
-use extension_core::{ExtensionManifest, page::*};
+use extension_core::{ExtensionManifest, page::*, surface::*};
 use std::{env, fs, path::PathBuf};
 use ts_rs::TS;
 
@@ -40,6 +40,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "event",
             serde_json::to_value(schemars::schema_for!(PageEvent))?,
         ),
+        (
+            "surface-bootstrap",
+            serde_json::to_value(schemars::schema_for!(UiSurfaceBootstrap))?,
+        ),
+        (
+            "surface-request",
+            serde_json::to_value(schemars::schema_for!(UiSurfaceRequest))?,
+        ),
+        (
+            "surface-response",
+            serde_json::to_value(schemars::schema_for!(UiSurfaceResponse))?,
+        ),
+        (
+            "surface-event",
+            serde_json::to_value(schemars::schema_for!(UiSurfaceEvent))?,
+        ),
     ];
     for (name, schema) in &schemas {
         if *name != "manifest" {
@@ -73,6 +89,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     PageRequest::export_all(&config)?;
     PageResponse::export_all(&config)?;
     PageEvent::export_all(&config)?;
+    UiSurfaceBootstrap::export_all(&config)?;
+    UiSurfaceRequest::export_all(&config)?;
+    UiSurfaceResponse::export_all(&config)?;
+    UiSurfaceEvent::export_all(&config)?;
     if check {
         for relative in ["schema", "packages/ui/src/internal/generated"] {
             let expected = files(&destination.join(relative))?;

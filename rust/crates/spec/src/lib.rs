@@ -15,10 +15,12 @@ pub mod types;
 pub use api::{MAX_WASM_API_VERSION, MIN_WASM_API_VERSION, WASM_API_VERSION};
 pub use manifest::{
     ExtensionActivationEvent, ExtensionActivationPlan, ExtensionAudioDspBackend, ExtensionCommand,
-    ExtensionContributes, ExtensionContributionPayload, ExtensionContributionRegistration,
-    ExtensionManifest, ExtensionManifestActivation, ExtensionPoint, ExtensionPointDefinition,
+    ExtensionContributes, ExtensionContributionPayload, ExtensionContributionRef,
+    ExtensionContributionRegistration, ExtensionManifest, ExtensionManifestActivation,
+    ExtensionMcpServer, ExtensionMcpTransport, ExtensionPoint, ExtensionPointDefinition,
     ExtensionPointImplicitActivationKind, ExtensionPointIndexKind, ExtensionPointPayloadKind,
-    ExtensionPointRuntimeHandlerKind, ExtensionProvider, ExtensionWebViewPage,
+    ExtensionPointRuntimeHandlerKind, ExtensionProvider, ExtensionSkill,
+    ExtensionSkillReferenceOperation, ExtensionUiSurface, ExtensionWebViewPage,
     ManifestNormalizeError, NormalizedExtensionEntry, NormalizedExtensionManifest,
     NormalizedExtensionPackage, SchemaVersion, extension_point_definition,
     extension_point_definition_for_manifest_key, extension_point_definitions,
@@ -38,3 +40,4 @@ pub use types::{
 
 pub mod development;
 pub mod page;
+pub mod surface;

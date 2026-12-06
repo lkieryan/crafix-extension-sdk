@@ -15,6 +15,9 @@ pub enum ExtensionPointPayloadKind {
     Asset,
     AgentServer,
     AudioDspBackend,
+    Skill,
+    McpServer,
+    UiSurface,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,6 +29,9 @@ pub enum ExtensionPointIndexKind {
     Asset,
     AgentServer,
     AudioDspBackend,
+    Skill,
+    McpServer,
+    UiSurface,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,6 +118,15 @@ impl ExtensionPointDefinition {
             ) | (
                 ExtensionPointPayloadKind::AudioDspBackend,
                 ExtensionContributionPayload::AudioDspBackend(_)
+            ) | (
+                ExtensionPointPayloadKind::Skill,
+                ExtensionContributionPayload::Skill(_)
+            ) | (
+                ExtensionPointPayloadKind::McpServer,
+                ExtensionContributionPayload::McpServer(_)
+            ) | (
+                ExtensionPointPayloadKind::UiSurface,
+                ExtensionContributionPayload::UiSurface(_)
             )
         )
     }
@@ -195,6 +210,8 @@ const STORAGE_PROVIDER_COMPONENT_CONTRACTS: &[EntryContract] =
 const AI_SERVICE_COMPONENT_CONTRACTS: &[EntryContract] = &[EntryContract::AiServiceComponent];
 const PLAYBACK_HOOK_COMPONENT_CONTRACTS: &[EntryContract] = &[EntryContract::PlaybackHookComponent];
 const WEBVIEW_BUNDLE_CONTRACTS: &[EntryContract] = &[EntryContract::WebviewBundle];
+const NSH_UI_SURFACE_CONTRACTS: &[EntryContract] = &[EntryContract::NshUiSurface];
+const MCP_SERVER_STDIO_CONTRACTS: &[EntryContract] = &[EntryContract::McpServerStdio];
 const RESOURCE_LIKE_CONTRACTS: &[EntryContract] =
     &[EntryContract::ResourceBundle, EntryContract::BuiltinBundle];
 const SYSTEM_NATIVE_TOOLCHAIN_CONTRACTS: &[EntryContract] = &[EntryContract::SystemNativeToolchain];
@@ -204,6 +221,7 @@ const WASM_COMPONENT_RUNTIME: &[RuntimeKind] = &[RuntimeKind::WasmComponent];
 const WASM_MODULE_RUNTIME: &[RuntimeKind] = &[RuntimeKind::WasmModule];
 const WEBVIEW_RUNTIME: &[RuntimeKind] = &[RuntimeKind::Webview];
 const RESOURCE_RUNTIME: &[RuntimeKind] = &[RuntimeKind::Resource];
+const NSH_RUNTIME: &[RuntimeKind] = &[RuntimeKind::Nsh];
 const NATIVE_RUNNER_RUNTIME: &[RuntimeKind] = &[RuntimeKind::NativeRunner];
 const UI_PLACEMENT: &[HostPlacement] = &[HostPlacement::Ui];
 const SERVICE_PLACEMENT: &[HostPlacement] = &[HostPlacement::Service];
@@ -480,6 +498,63 @@ const EXTENSION_POINT_DEFINITIONS: &[ExtensionPointDefinition] = &[
         preflight_probe: Some("audio_dsp_backend_probe.v1"),
         fail_closed_policy: Some("fallback_to_standard_crossfade"),
         topology_node: Some(HostTopologyNode::ServerHost),
+        runtime_dispatch_entry_contract: None,
+        runtime_dispatch_handler_kind: None,
+    },
+    ExtensionPointDefinition {
+        point: ExtensionPoint::Skill,
+        manifest_key: "skills",
+        label: "skill",
+        payload_kind: ExtensionPointPayloadKind::Skill,
+        index_kind: ExtensionPointIndexKind::Skill,
+        implicit_activation: ExtensionPointImplicitActivationKind::OnContribution,
+        allowed_entry_contracts: &[],
+        allowed_extension_tiers: SANDBOX_TIER,
+        allowed_runtime_kinds: &[],
+        allowed_host_placements: &[],
+        required_entitlements: EMPTY_ENTITLEMENTS,
+        typed_contract: None,
+        preflight_probe: None,
+        fail_closed_policy: None,
+        topology_node: None,
+        runtime_dispatch_entry_contract: None,
+        runtime_dispatch_handler_kind: None,
+    },
+    ExtensionPointDefinition {
+        point: ExtensionPoint::McpServer,
+        manifest_key: "mcp_servers",
+        label: "MCP server",
+        payload_kind: ExtensionPointPayloadKind::McpServer,
+        index_kind: ExtensionPointIndexKind::McpServer,
+        implicit_activation: ExtensionPointImplicitActivationKind::OnContribution,
+        allowed_entry_contracts: MCP_SERVER_STDIO_CONTRACTS,
+        allowed_extension_tiers: SANDBOX_TIER,
+        allowed_runtime_kinds: NATIVE_RUNNER_RUNTIME,
+        allowed_host_placements: &[],
+        required_entitlements: EMPTY_ENTITLEMENTS,
+        typed_contract: None,
+        preflight_probe: None,
+        fail_closed_policy: None,
+        topology_node: None,
+        runtime_dispatch_entry_contract: None,
+        runtime_dispatch_handler_kind: None,
+    },
+    ExtensionPointDefinition {
+        point: ExtensionPoint::UiSurface,
+        manifest_key: "ui_surfaces",
+        label: "NSH UI surface",
+        payload_kind: ExtensionPointPayloadKind::UiSurface,
+        index_kind: ExtensionPointIndexKind::UiSurface,
+        implicit_activation: ExtensionPointImplicitActivationKind::OnContribution,
+        allowed_entry_contracts: NSH_UI_SURFACE_CONTRACTS,
+        allowed_extension_tiers: SANDBOX_TIER,
+        allowed_runtime_kinds: NSH_RUNTIME,
+        allowed_host_placements: UI_PLACEMENT,
+        required_entitlements: EMPTY_ENTITLEMENTS,
+        typed_contract: None,
+        preflight_probe: None,
+        fail_closed_policy: None,
+        topology_node: Some(HostTopologyNode::NshUiHost),
         runtime_dispatch_entry_contract: None,
         runtime_dispatch_handler_kind: None,
     },

@@ -103,6 +103,7 @@ pub(super) fn normalize_runtime_kind(
         EntryKind::Resource => RuntimeKind::Resource,
         EntryKind::Builtin => RuntimeKind::Builtin,
         EntryKind::SystemNativeToolchain => RuntimeKind::NativeRunner,
+        EntryKind::McpServerStdio => RuntimeKind::NativeRunner,
     }
 }
 

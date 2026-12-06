@@ -85,6 +85,8 @@ pub const fn wasm_api_contract(entry: EntryContract) -> Option<&'static WasmApiC
         EntryContract::AiServiceComponent => Some(&AI),
         EntryContract::PlaybackHookComponent => Some(&PLAYBACK_HOOK),
         EntryContract::ConfigurationPage
+        | EntryContract::NshUiSurface
+        | EntryContract::McpServerStdio
         | EntryContract::WebviewBundle
         | EntryContract::ResourceBundle
         | EntryContract::BuiltinBundle
@@ -119,6 +121,8 @@ mod tests {
     fn non_wasm_entries_have_no_wasm_contract() {
         for entry in [
             EntryContract::ConfigurationPage,
+            EntryContract::NshUiSurface,
+            EntryContract::McpServerStdio,
             EntryContract::WebviewBundle,
             EntryContract::ResourceBundle,
             EntryContract::BuiltinBundle,

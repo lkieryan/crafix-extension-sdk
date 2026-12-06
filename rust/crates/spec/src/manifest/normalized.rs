@@ -1,6 +1,7 @@
 use semver::Version;
 use serde::{Deserialize, Serialize};
 
+use crate::ExtensionEntryRef;
 use crate::playback::PlaybackHookEventKind;
 use crate::types::{
     Capability, EntryContract, EntryKind, ExtensionEntitlement, ExtensionId, ExtensionKind,
@@ -9,8 +10,9 @@ use crate::types::{
 };
 
 use super::contributions::{
-    ExtensionAgentServer, ExtensionAudioDspBackend, ExtensionCommand, ExtensionPlaybackHook,
-    ExtensionProvider, ExtensionWebViewPage,
+    ExtensionAgentServer, ExtensionAudioDspBackend, ExtensionCommand, ExtensionMcpServer,
+    ExtensionPlaybackHook, ExtensionProvider, ExtensionSkill, ExtensionUiSurface,
+    ExtensionWebViewPage,
 };
 use super::registry::ExtensionPointRuntimeHandlerKind;
 use super::schema::SchemaVersion;
@@ -33,6 +35,31 @@ pub enum ExtensionPoint {
     IconTheme,
     AgentServer,
     AudioDspBackend,
+    Skill,
+    McpServer,
+    UiSurface,
+}
+
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema))]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct ExtensionContributionRef {
+    pub extension_id: ExtensionId,
+    pub point: ExtensionPoint,
+    pub contribution_id: String,
+}
+
+impl ExtensionContributionRef {
+    pub fn new(
+        extension_id: ExtensionId,
+        point: ExtensionPoint,
+        contribution_id: impl Into<String>,
+    ) -> Self {
+        Self {
+            extension_id,
+            point,
+            contribution_id: contribution_id.into(),
+        }
+    }
 }
 
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema))]
@@ -52,6 +79,9 @@ pub enum ExtensionContributionPayload {
     Asset(ExtensionAssetContribution),
     AgentServer(ExtensionAgentServer),
     AudioDspBackend(ExtensionAudioDspBackend),
+    Skill(ExtensionSkill),
+    McpServer(ExtensionMcpServer),
+    UiSurface(ExtensionUiSurface),
 }
 
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema))]
@@ -169,6 +199,20 @@ pub struct NormalizedExtensionManifest {
 }
 
 impl ExtensionContributionRegistration {
+    pub fn reference(&self, extension_id: &ExtensionId) -> ExtensionContributionRef {
+        ExtensionContributionRef::new(
+            extension_id.clone(),
+            self.point,
+            self.contribution_id.clone(),
+        )
+    }
+
+    pub fn entry_ref(&self, extension_id: &ExtensionId) -> Option<ExtensionEntryRef> {
+        self.entry_id
+            .as_ref()
+            .map(|entry_id| ExtensionEntryRef::new(extension_id.as_str(), entry_id))
+    }
+
     pub fn when(&self) -> Option<&str> {
         match &self.payload {
             ExtensionContributionPayload::Command(value) => value.when.as_deref(),
@@ -178,6 +222,10 @@ impl ExtensionContributionRegistration {
             ExtensionContributionPayload::Asset(_) => None,
             ExtensionContributionPayload::AgentServer(value) => value.when.as_deref(),
             ExtensionContributionPayload::AudioDspBackend(value) => value.when.as_deref(),
+            ExtensionContributionPayload::Skill(_) | ExtensionContributionPayload::McpServer(_) => {
+                None
+            }
+            ExtensionContributionPayload::UiSurface(value) => value.when.as_deref(),
         }
     }
 
@@ -190,6 +238,9 @@ impl ExtensionContributionRegistration {
             ExtensionContributionPayload::Asset(_) => None,
             ExtensionContributionPayload::AgentServer(value) => Some(value.name.as_str()),
             ExtensionContributionPayload::AudioDspBackend(value) => Some(value.title.as_str()),
+            ExtensionContributionPayload::Skill(value) => Some(value.title.as_str()),
+            ExtensionContributionPayload::McpServer(value) => Some(value.title.as_str()),
+            ExtensionContributionPayload::UiSurface(value) => Some(value.title.as_str()),
         }
     }
 
@@ -202,6 +253,9 @@ impl ExtensionContributionRegistration {
             ExtensionContributionPayload::Asset(_) => None,
             ExtensionContributionPayload::AgentServer(_) => None,
             ExtensionContributionPayload::AudioDspBackend(value) => value.description.as_deref(),
+            ExtensionContributionPayload::Skill(value) => value.description.as_deref(),
+            ExtensionContributionPayload::McpServer(value) => value.description.as_deref(),
+            ExtensionContributionPayload::UiSurface(value) => value.description.as_deref(),
         }
     }
 
@@ -209,6 +263,21 @@ impl ExtensionContributionRegistration {
         match &self.payload {
             ExtensionContributionPayload::Asset(value) => Some(value.path.as_str()),
             _ => None,
+        }
+    }
+
+    pub fn package_resource_paths(&self) -> Vec<&str> {
+        match &self.payload {
+            ExtensionContributionPayload::Asset(value) => vec![value.path.as_str()],
+            ExtensionContributionPayload::Skill(value) => vec![value.skill_md.as_str()],
+            _ => Vec::new(),
+        }
+    }
+
+    pub fn package_resource_roots(&self) -> &[String] {
+        match &self.payload {
+            ExtensionContributionPayload::Skill(value) => &value.resource_roots,
+            _ => &[],
         }
     }
 
