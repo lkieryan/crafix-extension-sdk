@@ -334,6 +334,34 @@ fn settings_budget_counts_compact_json_utf8_bytes_and_accepts_recovery() {
 }
 
 #[test]
+fn settings_budget_uses_the_numbers_from_the_scene_request() {
+    let text_fields: BTreeMap<_, _> = (0..15)
+        .map(|index| (format!("v{index:02}"), "a".repeat(4096)))
+        .collect();
+    let text_fields = serde_json::to_string(&text_fields).unwrap();
+    let request_with_budget = |number: &str, bytes: usize| {
+        let prefix = format!(
+            "{},\"amount\":{number},\"last\":\"",
+            text_fields.strip_suffix('}').unwrap()
+        );
+        let values = format!("{prefix}{}\"}}", "a".repeat(bytes - prefix.len() - 2));
+        assert_eq!(values.len(), bytes);
+        format!(
+            r#"{{"session_id":"scene-a","request_id":1,"snapshot_revision":4,"track_id":null,"command":{{"kind":"update_settings","expected_revision":0,"values":{values}}}}}"#
+        )
+    };
+
+    let accepted = request_with_budget("1e-307", 65_536);
+    assert!(SceneRequest::parse(accepted.as_bytes()).is_ok());
+
+    let rejected = request_with_budget("1.0000000000000001e-307", 65_537);
+    assert!(matches!(
+        SceneRequest::parse(rejected.as_bytes()),
+        Err(SceneRequestError::InvalidField("settings"))
+    ));
+}
+
+#[test]
 fn scene_ids_accept_the_full_512_character_boundary() {
     let mut snapshot = bootstrap();
     snapshot.scene_id = format!("test.scene:{}", "x".repeat(512 - "test.scene:".len()));
