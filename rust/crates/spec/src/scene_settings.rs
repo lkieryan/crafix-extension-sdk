@@ -112,6 +112,12 @@ impl SceneSettingsSchema {
                 return Err(failure(key));
             }
         }
+        let defaults = self
+            .fields
+            .iter()
+            .map(|(key, field)| (key.clone(), field.default_value()))
+            .collect();
+        crate::scene::validate_settings(&defaults).map_err(|_| failure("defaults"))?;
         Ok(())
     }
 
@@ -138,6 +144,7 @@ impl SceneSettingsSchema {
                 return Err(failure(key));
             }
         }
+        crate::scene::validate_settings(values).map_err(|_| failure("values"))?;
         Ok(())
     }
 }

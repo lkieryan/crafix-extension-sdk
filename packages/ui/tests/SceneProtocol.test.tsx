@@ -1,5 +1,5 @@
 import { test, expect } from 'nsh/test';
-import { parseSceneMessage } from '../src/scene/protocol';
+import { parseSceneMessage, sceneMessageUtf8Size } from '../src/scene/protocol';
 import { parseProtocolMessage } from '../src/internal/validate';
 import { sceneBootstrap } from './scene-fixtures';
 
@@ -78,6 +78,31 @@ test('metadata budgets count UTF8 bytes for Chinese and emoji', () => {
       expect(rejects(() => parseSceneMessage('response', response))).toBe(true);
     }
   }
+});
+
+test('scene settings fit 64 KiB of UTF8 JSON in every message', () => {
+  const text = '🎵'.repeat(4096);
+  const values = { a: text, b: text, c: text, d: '🎵'.repeat(4088) + 'aaa' };
+  expect(sceneMessageUtf8Size(JSON.stringify(values))).toBe(65_536);
+  function messages(values: Record<string, string | number>): [Parameters<typeof parseSceneMessage>[0], unknown][] {
+    const settings = { revision: 1, values };
+    return [
+      ['bootstrap', { ...sceneBootstrap(), settings }],
+      ['request', { ...detach(), command: { kind: 'update_settings', expected_revision: 1, values } }],
+      ['response', { session_id: 'scene-a', request_id: 1, result: { kind: 'settings', settings } }],
+      ['event', { session_id: 'scene-a', event: { kind: 'settings', settings } }],
+    ];
+  }
+  for (const [kind, message] of messages(values)) expect(rejects(() => parseSceneMessage(kind, message))).toBe(false);
+  for (const d of [values.d + 'a', values.d.slice(0, -1) + '"']) {
+    const tooLarge = { ...values, d };
+    expect(sceneMessageUtf8Size(JSON.stringify(tooLarge))).toBe(65_537);
+    for (const [kind, message] of messages(tooLarge)) expect(rejects(() => parseSceneMessage(kind, message))).toBe(true);
+  }
+  const numeric = { ...values, n: 0.000001, d: '🎵'.repeat(4085) + 'aa' };
+  expect(sceneMessageUtf8Size(JSON.stringify(numeric))).toBe(65_536);
+  for (const [kind, message] of messages(numeric)) expect(rejects(() => parseSceneMessage(kind, message))).toBe(false);
+  for (const [kind, message] of messages({ ...numeric, d: numeric.d + 'a' })) expect(rejects(() => parseSceneMessage(kind, message))).toBe(true);
 });
 
 test('identifiers count Unicode scalars and all JSON strings reject unpaired surrogates', () => {

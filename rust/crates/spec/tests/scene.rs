@@ -3,6 +3,7 @@ use extension_core::{
     scene_settings::*,
 };
 use serde_json::json;
+use std::collections::BTreeMap;
 
 fn bootstrap() -> SceneBootstrap {
     serde_json::from_value(json!({
@@ -219,6 +220,145 @@ options=[{value="green",title="Green"},{value="purple",title="Purple"}]
     values.insert("scale".into(), json!(1));
     values.insert("unrelated_host_setting".into(), json!(true));
     assert!(schema.validate_values(&values).is_err());
+}
+
+#[test]
+fn settings_defaults_and_wire_values_reject_the_aggregate_utf8_budget() {
+    let fields = (0..6)
+        .map(|index| {
+            (
+                format!("label_{index}"),
+                SceneSettingField::Text {
+                    title: format!("Label {index}"),
+                    default: "中".repeat(4096),
+                    max_length: 4096,
+                },
+            )
+        })
+        .collect();
+    let schema = SceneSettingsSchema {
+        schema_version: 1,
+        fields,
+    };
+    let values: BTreeMap<_, _> = (0..6)
+        .map(|index| (format!("label_{index}"), json!("中".repeat(4096))))
+        .collect();
+    assert!(serde_json::to_vec(&values).unwrap().len() < MAX_SCENE_MESSAGE_BYTES);
+    assert!(schema.defaults().is_err());
+    assert!(schema.validate_values(&values).is_err());
+
+    let mut snapshot = bootstrap();
+    snapshot.settings.values = values.clone();
+    assert!(snapshot.validate().is_err());
+
+    let request = json!({"session_id":"scene-a","request_id":1,"snapshot_revision":4,"track_id":null,
+        "command":{"kind":"update_settings","expected_revision":0,"values":values}});
+    let request = serde_json::to_vec(&request).unwrap();
+    assert!(request.len() < MAX_SCENE_MESSAGE_BYTES);
+    assert!(SceneRequest::parse(&request).is_err());
+
+    let response = json!({"session_id":"scene-a","request_id":1,"result":{"kind":"settings",
+        "settings":{"revision":1,"values":values}}});
+    assert!(SceneResponse::parse(&serde_json::to_vec(&response).unwrap()).is_err());
+
+    let event = json!({"session_id":"scene-a","event":{"kind":"settings",
+        "settings":{"revision":1,"values":values}}});
+    assert!(SceneEvent::parse(&serde_json::to_vec(&event).unwrap()).is_err());
+}
+
+#[test]
+fn settings_budget_counts_compact_json_utf8_bytes_and_accepts_recovery() {
+    let lengths: Vec<_> = (0..16)
+        .map(|index| if index == 15 { 3951 } else { 4096 })
+        .collect();
+    let values: BTreeMap<_, _> = lengths
+        .iter()
+        .enumerate()
+        .map(|(index, length)| (format!("v{index:02}"), json!("a".repeat(*length))))
+        .collect();
+    assert_eq!(serde_json::to_vec(&values).unwrap().len(), 65_536);
+    validate_settings(&values).unwrap();
+
+    let fields = lengths
+        .iter()
+        .enumerate()
+        .map(|(index, length)| {
+            (
+                format!("v{index:02}"),
+                SceneSettingField::Text {
+                    title: format!("Value {index}"),
+                    default: "a".repeat(*length),
+                    max_length: 4096,
+                },
+            )
+        })
+        .collect();
+    let schema = SceneSettingsSchema {
+        schema_version: 1,
+        fields,
+    };
+    assert_eq!(schema.defaults().unwrap(), values);
+    schema.validate_values(&values).unwrap();
+
+    let mut oversized = values.clone();
+    oversized.insert("v15".into(), json!("a".repeat(3952)));
+    assert_eq!(serde_json::to_vec(&oversized).unwrap().len(), 65_537);
+    assert!(validate_settings(&oversized).is_err());
+    assert!(schema.validate_values(&oversized).is_err());
+
+    oversized.insert("v15".into(), json!("a".repeat(3951)));
+    schema.validate_values(&oversized).unwrap();
+    validate_settings(&BTreeMap::from([(
+        "label".into(),
+        json!("中".repeat(4096)),
+    )]))
+    .unwrap();
+    validate_settings(&BTreeMap::from([(
+        "label".into(),
+        json!("\u{1}".repeat(4096)),
+    )]))
+    .unwrap();
+
+    // JSON.stringify emits 0.000001 where serde_json emits 1e-6.
+    let mut numeric = values.clone();
+    numeric.insert("n".into(), json!(0.000001));
+    numeric.insert("v15".into(), json!("a".repeat(3939)));
+    assert!(validate_settings(&numeric).is_err());
+    numeric.insert("v15".into(), json!("a".repeat(3938)));
+    validate_settings(&numeric).unwrap();
+
+    // Integral TOML defaults are f64 in Rust but JSON.stringify emits 1, not 1.0.
+    numeric.insert("n".into(), json!(1.0));
+    numeric.insert("v15".into(), json!("a".repeat(3945)));
+    validate_settings(&numeric).unwrap();
+}
+
+#[test]
+fn settings_budget_uses_the_numbers_from_the_scene_request() {
+    let text_fields: BTreeMap<_, _> = (0..15)
+        .map(|index| (format!("v{index:02}"), "a".repeat(4096)))
+        .collect();
+    let text_fields = serde_json::to_string(&text_fields).unwrap();
+    let request_with_budget = |number: &str, bytes: usize| {
+        let prefix = format!(
+            "{},\"amount\":{number},\"last\":\"",
+            text_fields.strip_suffix('}').unwrap()
+        );
+        let values = format!("{prefix}{}\"}}", "a".repeat(bytes - prefix.len() - 2));
+        assert_eq!(values.len(), bytes);
+        format!(
+            r#"{{"session_id":"scene-a","request_id":1,"snapshot_revision":4,"track_id":null,"command":{{"kind":"update_settings","expected_revision":0,"values":{values}}}}}"#
+        )
+    };
+
+    let accepted = request_with_budget("1e-307", 65_536);
+    assert!(SceneRequest::parse(accepted.as_bytes()).is_ok());
+
+    let rejected = request_with_budget("1.0000000000000001e-307", 65_537);
+    assert!(matches!(
+        SceneRequest::parse(rejected.as_bytes()),
+        Err(SceneRequestError::InvalidField("settings"))
+    ));
 }
 
 #[test]
