@@ -14,6 +14,7 @@ pub const PLAYBACK_SCENE_API_VERSION: semver::Version = semver::Version::new(1, 
 pub const PLAYBACK_SCENE_CHANNEL: &str = "crafyx.extension.scene";
 pub const PLAYBACK_SCENE_EVENT: &str = "crafyx.extension.scene.event";
 pub const MAX_SCENE_MESSAGE_BYTES: usize = 262_144;
+pub const MAX_SCENE_SETTINGS_BYTES: usize = 65_536;
 pub const MAX_SCENE_RANGE: u32 = 128;
 pub const MAX_SCENE_SOURCE_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_SCENE_PREVIEW_BYTES: usize = 1024 * 1024;
@@ -535,5 +536,30 @@ pub fn validate_settings(
             return Err(SceneRequestError::InvalidField("settings.value"));
         }
     }
+    let mut bytes = serde_json::to_vec(values)?.len();
+    for number in values.values().filter_map(serde_json::Value::as_number) {
+        let value = number
+            .as_f64()
+            .filter(|value| value.is_finite())
+            .ok_or(SceneRequestError::InvalidField("settings.value"))?;
+        bytes = bytes - number.to_string().len() + json_stringify_number_bytes(value);
+    }
+    if bytes > MAX_SCENE_SETTINGS_BYTES {
+        return Err(SceneRequestError::InvalidField("settings"));
+    }
     Ok(())
+}
+
+fn json_stringify_number_bytes(value: f64) -> usize {
+    let magnitude = value.abs();
+    if magnitude == 0.0 {
+        return 1;
+    }
+    let sign = usize::from(value.is_sign_negative());
+    // JSON.stringify uses fixed notation in this range and a '+' for positive exponents.
+    if (1e-6..1e21).contains(&magnitude) {
+        sign + magnitude.to_string().len()
+    } else {
+        sign + format!("{magnitude:e}").len() + usize::from(magnitude >= 1e21)
+    }
 }

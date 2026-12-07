@@ -13,7 +13,7 @@ import type { JsonValue } from '../internal/generated/scene/serde_json/JsonValue
 import { createSceneSession, SceneError } from './session';
 
 export { SceneError };
-export { parseSceneMessage, maxSceneMessageBytes, sceneMessageUtf8Size } from './protocol';
+export { parseSceneMessage, maxSceneMessageBytes, maxSceneSettingsBytes, sceneMessageUtf8Size, validateSceneSettingsValues } from './protocol';
 export type { SceneCapability, ScenePlaybackMode };
 export type SceneState = ReadonlySnapshot<State>;
 export type SceneEnvironment = ReadonlySnapshot<Environment>;

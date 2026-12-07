@@ -1,6 +1,6 @@
 import { parseProtocolMessage, utf8Size } from '../internal/validate';
 import { schemas } from '../internal/generated/scene/schemas';
-import { maxMessageBytes, maxRange } from '../internal/generated/scene/constants';
+import { maxMessageBytes, maxRange, maxSettingsBytes } from '../internal/generated/scene/constants';
 import type { SceneBootstrap } from '../internal/generated/scene/SceneBootstrap';
 import type { SceneRequest } from '../internal/generated/scene/SceneRequest';
 import type { SceneResponse } from '../internal/generated/scene/SceneResponse';
@@ -11,7 +11,7 @@ import type { SceneTrack } from '../internal/generated/scene/SceneTrack';
 import type { SceneLyricsLine } from '../internal/generated/scene/SceneLyricsLine';
 import type { SceneSettings } from '../internal/generated/scene/SceneSettings';
 
-export { maxMessageBytes as maxSceneMessageBytes, utf8Size as sceneMessageUtf8Size };
+export { maxMessageBytes as maxSceneMessageBytes, maxSettingsBytes as maxSceneSettingsBytes, utf8Size as sceneMessageUtf8Size };
 
 type Messages = { bootstrap: SceneBootstrap; request: SceneRequest; response: SceneResponse; event: SceneEvent };
 
@@ -32,12 +32,14 @@ function bounded(value: string, maximum: number, field: string): void {
 function nonnegative(value: number, field: string): void {
   requireValue(Number.isFinite(value) && value >= 0, field);
 }
-function settings(value: SceneSettings): void {
-  requireValue(Object.keys(value.values).length <= 64, 'settings');
-  for (const [key, item] of Object.entries(value.values)) {
+export function validateSceneSettingsValues(values: Readonly<SceneSettings['values']>): void {
+  const entries = Object.entries(values);
+  requireValue(entries.length <= 64, 'settings');
+  for (const [key, item] of entries) {
     requireValue(/^[a-zA-Z0-9_-]{1,64}$/.test(key), 'settings.key');
     requireValue(typeof item === 'boolean' || typeof item === 'number' && Number.isFinite(item) || typeof item === 'string' && withinCharacterLimit(item, 4096), 'settings.value');
   }
+  requireValue(utf8Size(JSON.stringify(values)) <= maxSettingsBytes, 'settings byte budget');
 }
 function track(value: SceneTrack): void {
   bounded(value.identity, 1024, 'track.identity');
@@ -117,7 +119,7 @@ export function parseSceneMessage<K extends keyof Messages>(kind: K, raw: unknow
       bounded(message.session_id, 128, 'session_id');
       bounded(message.scene_id, 512, 'scene_id');
       requireValue(message.capabilities.length <= 7 && new Set(message.capabilities).size === message.capabilities.length, 'capabilities');
-      state(message.state); environment(message.environment); settings(message.settings);
+      state(message.state); environment(message.environment); validateSceneSettingsValues(message.settings.values);
       break;
     }
     case 'request': {
@@ -131,7 +133,7 @@ export function parseSceneMessage<K extends keyof Messages>(kind: K, raw: unknow
         requireValue(command.limit > 0 && command.limit <= maxRange && command.offset + command.limit <= 0xffffffff, 'range');
       }
       if (command.kind === 'resolve_resource') bounded(command.handle, 256, 'handle');
-      if (command.kind === 'update_settings') settings({ revision: command.expected_revision, values: command.values });
+      if (command.kind === 'update_settings') validateSceneSettingsValues(command.values);
       if (command.kind === 'playback') {
         const operation = command.operation;
         if (operation.kind === 'seek') nonnegative(operation.position_ms, 'position_ms');
@@ -155,7 +157,7 @@ export function parseSceneMessage<K extends keyof Messages>(kind: K, raw: unknow
         bounded(result.handle, 256, 'handle');
         requireValue(result.source.startsWith('asset:/') && result.source.slice(7).length > 0 && !/[\\:%\u0000-\u001f\u007f-\u009f?#]/.test(result.source.slice(7)) && result.source.slice(7).split('/').every(part => part !== '' && part !== '.' && part !== '..'), 'resource.source');
       }
-      if (result.kind === 'settings') settings(result.settings);
+      if (result.kind === 'settings') validateSceneSettingsValues(result.settings.values);
       if (result.kind === 'error') bounded(result.error.message, 4096, 'error.message');
       break;
     }
@@ -164,7 +166,7 @@ export function parseSceneMessage<K extends keyof Messages>(kind: K, raw: unknow
       bounded(message.session_id, 128, 'session_id');
       if (message.event.kind === 'state') state(message.event.state);
       if (message.event.kind === 'environment') environment(message.event.environment);
-      if (message.event.kind === 'settings') settings(message.event.settings);
+      if (message.event.kind === 'settings') validateSceneSettingsValues(message.event.settings.values);
       break;
     }
   }

@@ -132,7 +132,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     fs::write(
         scene_dir.join("constants.ts"),
         format!(
-            "export const protocolVersion = {PLAYBACK_SCENE_PROTOCOL_VERSION};\nexport const channel = {PLAYBACK_SCENE_CHANNEL:?};\nexport const eventName = {PLAYBACK_SCENE_EVENT:?};\nexport const maxMessageBytes = {MAX_SCENE_MESSAGE_BYTES};\nexport const maxRange = {MAX_SCENE_RANGE};\n"
+            "export const protocolVersion = {PLAYBACK_SCENE_PROTOCOL_VERSION};\nexport const channel = {PLAYBACK_SCENE_CHANNEL:?};\nexport const eventName = {PLAYBACK_SCENE_EVENT:?};\nexport const maxMessageBytes = {MAX_SCENE_MESSAGE_BYTES};\nexport const maxSettingsBytes = {MAX_SCENE_SETTINGS_BYTES};\nexport const maxRange = {MAX_SCENE_RANGE};\n"
         ),
     )?;
     let scene_config = ts_rs::Config::default().with_out_dir(&scene_dir);

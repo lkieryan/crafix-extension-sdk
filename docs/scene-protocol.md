@@ -53,7 +53,7 @@ guest 发出 `Ready { snapshot_revision }`，表示该状态对应的初始数�
 
 JavaScript 入口与最多 64 个 chunk 必须位于同一目录，源码须为 UTF-8，总大小最多 8 MiB。嵌套 JavaScript chunk 不可执行，包检查与打包会拒绝。入口 source map 单独限为 8 MiB。同目录 `assets/` 下可嵌套图片等资源，每个资源最多 8 MiB。数值常量由 `scene.rs` 的 `MAX_SCENE_SOURCE_BYTES` 与 `MAX_SCENE_CHUNKS` 维护。
 
-设置 schema 是包内 TOML，类型定义在 [scene_settings.rs](../rust/crates/spec/src/scene_settings.rs)。每个场景最多 64 个字段，值为 JSON-safe 布尔、数值或字符串。`UpdateSettings` 的成功结果必须携带新的 settings revision 与实际保存的完整值；`Accepted` 不能替代保存结果。
+设置 schema 是包内 TOML，类型定义在 [scene_settings.rs](../rust/crates/spec/src/scene_settings.rs)。每个场景最多 64 个字段，值为 JSON-safe 布尔、数值或字符串。默认值、请求补丁和合并后保存的完整设置对象都不得超过 64 KiB，按 `JSON.stringify` 结果的 UTF-8 字节计数。`UpdateSettings` 的成功结果必须携带新的 settings revision 与实际保存的完整值；`Accepted` 不能替代保存结果。
 
 ## 开发协议兼容
 
