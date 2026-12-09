@@ -1,5 +1,5 @@
 import { mount, signal, View, Text } from 'nsh';
-import { connectPlaybackScene } from '../src/scene';
+import { connectPlaybackScene } from 'crafyx-extension-ui/scene';
 
 function App() {
   const scene = connectPlaybackScene();

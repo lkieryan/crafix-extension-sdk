@@ -1,5 +1,5 @@
 import { mount, signal, Text, View } from 'nsh';
-import { defineUiSurface } from '../src';
+import { defineUiSurface } from 'crafyx-extension-ui';
 
 const Surface = defineUiSurface(surface => {
   const result = signal('connecting');

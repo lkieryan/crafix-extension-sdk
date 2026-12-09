@@ -1,5 +1,6 @@
 import { mount, signal, token, View, Text } from 'nsh';
-import { connectConfigurationPage, bindPageEnvironment } from '../src';
+import { connectConfigurationPage } from 'crafyx-extension-ui';
+import { bindPageEnvironment } from 'crafyx-extension-ui/environment';
 
 declare module 'nsh' { interface Tokens { author: string } }
 

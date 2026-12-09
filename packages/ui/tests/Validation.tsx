@@ -1,5 +1,5 @@
 import { mount, signal, View, Text } from 'nsh';
-import { connectConfigurationPage, type ConfigurationDraft } from '../src';
+import { connectConfigurationPage, type ConfigurationDraft } from 'crafyx-extension-ui';
 
 function App() {
   const page = connectConfigurationPage();

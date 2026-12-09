@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "crafyx-extension-ui",
+      "version": "0.4.0",
+      "path": "../../..",
+      "exports": {
+        "crafyx-extension-ui": "packages/ui/src/index.ts",
+        "crafyx-extension-ui/environment": "packages/ui/src/environment/index.ts",
+        "crafyx-extension-ui/scene": "packages/ui/src/scene/index.ts"
+      }
+    }
+  ]
+}
