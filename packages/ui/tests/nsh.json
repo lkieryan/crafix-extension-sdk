@@ -1,4 +1,5 @@
 {
   "name": "extension-ui-contract-tests",
-  "capabilities": { "host": ["crafyx.extension.page", "crafyx.extension.scene"] }
+  "capabilities": { "host": ["crafyx.extension.page", "crafyx.extension.scene"] },
+  "dependencies": { "crafyx-extension-ui": { "path": "../../.." } }
 }

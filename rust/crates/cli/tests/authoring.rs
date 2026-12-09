@@ -563,8 +563,8 @@ fn scene_initialization_uses_only_the_nsh_tool_and_generates_a_valid_scene_proje
 }
 
 #[test]
-#[ignore = "requires NSH 0.8.0; set NSH to the real executable and run with --ignored"]
-fn scene_template_typechecks_with_real_nsh_0_8() {
+#[ignore = "requires NSH 0.8.0 or 0.9.0; set NSH and run with --ignored"]
+fn scene_template_checks_and_builds_with_real_nsh() {
     let nsh = std::env::var_os("NSH").unwrap_or_else(|| "nsh".into());
     let version = Command::new(&nsh).arg("--version").output().unwrap();
     assert!(
@@ -572,11 +572,11 @@ fn scene_template_typechecks_with_real_nsh_0_8() {
         "{}",
         String::from_utf8_lossy(&version.stderr)
     );
-    let version = String::from_utf8_lossy(&version.stdout);
-    assert!(
-        version.split_whitespace().take(2).eq(["nsh", "0.8.0"]),
-        "{version}"
-    );
+    let banner = String::from_utf8_lossy(&version.stdout);
+    let mut fields = banner.split_whitespace();
+    assert_eq!(fields.next(), Some("nsh"), "{banner}");
+    let version = fields.next().unwrap();
+    assert!(matches!(version, "0.8.0" | "0.9.0"), "{banner}");
     let temp = tempfile::tempdir().unwrap();
     let destination = temp.path().join("my-scene");
     let sdk = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -588,7 +588,7 @@ fn scene_template_typechecks_with_real_nsh_0_8() {
         .arg(&destination)
         .args(["--template", "playback-scene", "--sdk-path"])
         .arg(&sdk)
-        .env("NSH", nsh)
+        .env("NSH", &nsh)
         .env("CARGO", "cargo-must-not-run-for-a-pure-scene")
         .output()
         .unwrap();
@@ -601,4 +601,27 @@ fn scene_template_typechecks_with_real_nsh_0_8() {
     assert!(destination.join("ui/.nsh/tsconfig.json").is_file());
     assert!(!destination.join("core").exists());
     assert!(!destination.join("Cargo.lock").exists());
+
+    let manifest_path = destination.join("extension.toml");
+    let mut manifest: toml::Value =
+        toml::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    manifest["entries"]["scene"]["nsh_version"] = toml::Value::String(format!("={version}"));
+    fs::write(manifest_path, toml::to_string(&manifest).unwrap()).unwrap();
+
+    let package = temp.path().join("package");
+    let output = cli()
+        .args(["build", "--project"])
+        .arg(&destination)
+        .arg("--output")
+        .arg(&package)
+        .env("NSH", &nsh)
+        .env("CARGO", "cargo-must-not-run-for-a-pure-scene")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(package.join("ui/bundle.js").is_file());
 }

@@ -10,7 +10,7 @@ SDK 0.3.0 的源码消费使用 `init --sdk-path`。默认初始化依赖 Git �
 
 `SDK` 仓库、Rust crate、WIT 与 CLI 当前版本为 `0.3.0`，播放场景依赖的 `crafyx-extension-ui` NSHM 模块版本为 `0.4.0`，其对应远程标签尚未发布。
 
-播放场景使用场景 API 1.0.0 和 NSH 0.8.0。创建时指定 `--template playback-scene --sdk-path <SDK源码路径>`。远程标签发布后，可用 `--sdk-version` 选择 UI 模块版本。场景工程只构建 TSX，复用签名包与开发连接。
+播放场景使用场景 API 1.0.0，以目标播放器的 NSH 版本构建和签名。创建时指定 `--template playback-scene --sdk-path <SDK源码路径>`。远程标签发布后，可用 `--sdk-version` 选择 UI 模块版本。场景工程只构建 TSX，复用签名包与开发连接。
 
 连续运行 `crafyx-extension dev` 时按 Ctrl+C 会关闭本次已确认的开发预览，再退出 CLI。`--once` 只发布并打开预览后退出，预览仍由播放器持有。
 
@@ -33,7 +33,7 @@ SDK 0.3.0 的源码消费使用 `init --sdk-path`。默认初始化依赖 Git �
 
 清单使用 schema 3，包含 Skills、MCP 连接模板和通用 NSH UI surface 贡献。静态 Skill 与 HTTP MCP 贡献不声明执行入口。本地 MCP 必须绑定 `mcp_server_stdio` 入口，以该入口的 `path` 为程序，并请求精确匹配的 `process_exec` 能力。通用 UI surface 使用独立的 `nsh_ui_surface` 入口；音源配置继续使用 `configuration_page`。这些声明不授予宿主资源、网络或进程权限。
 
-页面桥使用 protocol 2，支持页面 API 2.0.0 和 2.1.0（配置页工具栏动作图标）；场景桥使用 protocol 1。`defineUiSurface` 为通用页面提供环境、就绪、关闭和清理接口。UI 模块声明兼容 NSH 0.7 与 0.8，既有配置页声明保留，场景模板面向 NSH 0.8.0。音源业务 WIT 为 0.3.0，其他贡献按各自入口契约确定版本。CLI 的 Component 平台检查采用 WASI 0.2.12，和 Wasmtime 51 的标准 p2 world 对应。该工具链组合已用于 Rust 1.100 的 `wasm32-wasip2` 构建。其他 WASI 版本需要新增经过验证的平台契约。
+页面桥使用 protocol 2，支持页面 API 2.0.0 和 2.1.0（配置页工具栏动作图标）；场景桥使用 protocol 1。`defineUiSurface` 为通用页面提供环境、就绪、关闭和清理接口。UI 模块声明兼容 NSH 0.7、0.8 和 0.9。扩展包的 `nsh_version` 独立声明目标播放器的运行时版本。音源业务 WIT 为 0.3.0，其他贡献按各自入口契约确定版本。CLI 的 Component 平台检查采用 WASI 0.2.12，和 Wasmtime 51 的标准 p2 world 对应。该工具链组合已用于 Rust 1.100 的 `wasm32-wasip2` 构建。其他 WASI 版本需要新增经过验证的平台契约。
 
 参阅[清单参考](schema/README.md)、[页面协议](docs/page-protocol.md)、[场景协议](docs/scene-protocol.md)、[开发协议](docs/development-protocol.md)和[分发与维护](docs/distribution.md)。
 
