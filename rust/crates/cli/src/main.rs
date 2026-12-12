@@ -34,8 +34,17 @@ enum Command {
         template: String,
         #[arg(long)]
         sdk_path: Option<PathBuf>,
+        /// Remote UI module version for playback-scene (default 0.4.0)
         #[arg(long)]
         sdk_version: Option<String>,
+        /// Exact NSH runtime MAJOR.MINOR.PATCH, e.g. 0.9.0 (music-provider defaults to 0.7.0, playback-scene to 0.8.0)
+        #[arg(
+            long,
+            default_value = "0.7.0",
+            default_value_if("template", "playback-scene", "0.8.0"),
+            hide_default_value = true
+        )]
+        nsh_version: semver::Version,
     },
     Build {
         #[arg(long, default_value = ".")]
@@ -127,11 +136,13 @@ fn execute(args: Args) -> anyhow::Result<()> {
             sdk_path,
             template,
             sdk_version,
+            nsh_version,
         } => init::init(
             &directory,
             sdk_path.as_deref(),
             &template,
             sdk_version.as_deref(),
+            &nsh_version,
         ),
         Command::Build {
             project,
