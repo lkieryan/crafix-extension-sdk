@@ -7,12 +7,19 @@ pub fn init(
     sdk: Option<&Path>,
     template: &str,
     sdk_version: Option<&str>,
+    nsh_version: &semver::Version,
 ) -> anyhow::Result<()> {
     if sdk_version.is_some() && template != "playback-scene" {
         bail!("--sdk-version applies to the playback-scene UI module");
     }
     let ui_version =
         semver::Version::parse(sdk_version.unwrap_or("0.4.0")).context("invalid UI SDK version")?;
+    let supported = semver::VersionReq::parse(">=0.7.0, <0.10.0")?;
+    if !supported.matches(nsh_version) || !nsh_version.build.is_empty() {
+        bail!(
+            "unsupported --nsh-version {nsh_version}. Expected MAJOR.MINOR.PATCH matching {supported}"
+        );
+    }
     if destination.exists() {
         bail!("destination already exists");
     }
@@ -48,7 +55,7 @@ pub fn init(
         .tempdir_in(parent)?;
     let root = temp.path();
     if template == "playback-scene" {
-        write_scene(root, name, sdk.as_deref(), &ui_version)?;
+        write_scene(root, name, sdk.as_deref(), &ui_version, nsh_version)?;
         run(nsh().arg("check").arg(root.join("ui")))?;
         fs::rename(root, destination).context("publishing initialized scene project")?;
         println!("Created {}", destination.display());
@@ -132,7 +139,7 @@ supported_hosts = ["client", "server"]
 contract = "configuration_page"
 path = "ui/bundle.js"
 api_version = "2.1.0"
-nsh_version = "=0.7.0"
+nsh_version = "={nsh_version}"
 supported_hosts = ["client"]
 [contributes.audio_runtime_contributions.source]
 title = "{name}"
@@ -168,10 +175,12 @@ fn write_scene(
     name: &str,
     sdk: Option<&Path>,
     sdk_version: &semver::Version,
+    nsh_version: &semver::Version,
 ) -> anyhow::Result<()> {
     for directory in ["ui", "assets"] {
         fs::create_dir_all(root.join(directory))?;
     }
+    let nsh_version = nsh_version.to_string();
     for (name_in_template, output) in [
         (include_str!("../templates/scene.tsx"), "ui/scene.tsx"),
         (
@@ -186,7 +195,9 @@ fn write_scene(
     ] {
         fs::write(
             root.join(output),
-            name_in_template.replace("{{name}}", name),
+            name_in_template
+                .replace("{{name}}", name)
+                .replace("{{nsh_version}}", &nsh_version),
         )?;
     }
     let dependency = match sdk {
@@ -222,7 +233,7 @@ assets = ["assets/preview.svg"]
 contract = "playback_scene"
 path = "ui/bundle.js"
 api_version = "1.0.0"
-nsh_version = "=0.8.0"
+nsh_version = "={nsh_version}"
 supported_hosts = ["client"]
 extension_kinds = ["ui"]
 settings_schema = "scene.settings.toml"

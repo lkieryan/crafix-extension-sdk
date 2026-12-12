@@ -4,16 +4,18 @@
 
 ## 创建工程
 
-安装目标播放器使用的 NSH 版本（0.8.0 或 0.9.0）和本仓库的 CLI。以下命令从 SDK 根目录运行。UI 模块 0.4.0 的远程标签发布前，使用本地源码路径：
+安装目标播放器使用的 NSH 版本。以下示例从 SDK 根目录运行，面向使用 NSH 0.9.0 的播放器。UI 模块 0.4.0 的远程标签发布前，使用本地源码路径。
 
 ```sh
 cargo install --path rust/crates/cli
-crafyx-extension init ../my-scene --template playback-scene --sdk-path "$PWD"
+crafyx-extension init ../my-scene --template playback-scene --sdk-path "$PWD" --nsh-version 0.9.0
 ```
 
 初始化生成 `ui/scene.tsx`、`ui/nsh.json`、`ui/tsconfig.json`、`scene.settings.toml`、`assets/preview.svg`、`extension.toml` 和 `extension.build.toml`，并执行 NSH 类型检查。这个模板没有 Rust 内核，也不需要 WASM target。
 
-场景模板默认声明 `nsh_version = "=0.8.0"`。如果播放器使用 NSH 0.9.0，在构建和签名前将 `extension.toml` 的 `[entries.scene]` 中的 `nsh_version` 改为 `"=0.9.0"`。已签名的 0.8.0 场景包需要用 0.9.0 重新构建、签名，不能直接修改包内的清单。
+CLI 在 `extension.toml` 的 `[entries.scene]` 中写入 `nsh_version = "=0.9.0"`。省略 `--nsh-version` 时默认写入 `"=0.8.0"`。请在 [SDK 支持范围](../nsh.json)内指定完整版本号，格式为 `主版本.次版本.修订号`，不能带 `=`、预发布标识或构建元数据。
+
+已有工程迁移到 NSH 0.9.0 时，将源清单中的 `nsh_version` 改为 `"=0.9.0"`，再用 NSH 0.9.0 重新构建和签名。直接修改包内清单会使签名校验失败。
 
 远程 UI 模块版本由 `--sdk-version` 指定，默认 `0.4.0`，对应 Git 标签 `v0.4.0`。只有对应标签已发布后，才能省略 `--sdk-path` 使用远程依赖。`--sdk-path` 优先于远程版本。
 

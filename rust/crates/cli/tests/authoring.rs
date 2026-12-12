@@ -588,6 +588,7 @@ fn scene_template_checks_and_builds_with_real_nsh() {
         .arg(&destination)
         .args(["--template", "playback-scene", "--sdk-path"])
         .arg(&sdk)
+        .args(["--nsh-version", version])
         .env("NSH", &nsh)
         .env("CARGO", "cargo-must-not-run-for-a-pure-scene")
         .output()
@@ -602,11 +603,14 @@ fn scene_template_checks_and_builds_with_real_nsh() {
     assert!(!destination.join("core").exists());
     assert!(!destination.join("Cargo.lock").exists());
 
-    let manifest_path = destination.join("extension.toml");
-    let mut manifest: toml::Value =
-        toml::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
-    manifest["entries"]["scene"]["nsh_version"] = toml::Value::String(format!("={version}"));
-    fs::write(manifest_path, toml::to_string(&manifest).unwrap()).unwrap();
+    let manifest: toml::Value =
+        toml::from_str(&fs::read_to_string(destination.join("extension.toml")).unwrap()).unwrap();
+    assert_eq!(
+        manifest["entries"]["scene"]["nsh_version"]
+            .as_str()
+            .unwrap(),
+        format!("={version}")
+    );
 
     let package = temp.path().join("package");
     let output = cli()
