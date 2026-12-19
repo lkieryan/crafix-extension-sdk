@@ -14,7 +14,7 @@ pub fn init(
     }
     let ui_version =
         semver::Version::parse(sdk_version.unwrap_or("0.4.0")).context("invalid UI SDK version")?;
-    let supported = semver::VersionReq::parse(">=0.7.0, <0.10.0")?;
+    let supported = semver::VersionReq::parse(">=0.7.0, <0.11.0")?;
     if !supported.matches(nsh_version) || !nsh_version.build.is_empty() {
         bail!(
             "unsupported --nsh-version {nsh_version}. Expected MAJOR.MINOR.PATCH matching {supported}"

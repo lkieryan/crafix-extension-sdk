@@ -47,6 +47,18 @@ fn init_pins_the_runtime_independently_of_the_ui_dependency() {
             "v0.3.0",
         ),
         (
+            &["--nsh-version", "0.10.0"],
+            "configuration",
+            "0.10.0",
+            "v0.3.0",
+        ),
+        (
+            &["--nsh-version", "0.10.1"],
+            "configuration",
+            "0.10.1",
+            "v0.3.0",
+        ),
+        (
             &["--template", "playback-scene"],
             "scene",
             "0.8.0",
@@ -64,6 +76,12 @@ fn init_pins_the_runtime_independently_of_the_ui_dependency() {
             "scene",
             "0.9.0",
             "v0.4.2",
+        ),
+        (
+            &["--template", "playback-scene", "--nsh-version", "0.10.0"],
+            "scene",
+            "0.10.0",
+            "v0.4.0",
         ),
     ] {
         let directory = tempfile::tempdir_in(temp.path()).unwrap();
@@ -113,8 +131,13 @@ fn init_rejects_invalid_or_unsupported_nsh_versions_before_creating_a_project() 
         "^0.9.0",
         "0.9.0-beta.1",
         "0.9.0+build",
+        "0.10",
+        "=0.10.0",
+        "^0.10.0",
+        "0.10.0-beta.1",
+        "0.10.0+build",
         "0.6.99",
-        "0.10.0",
+        "0.11.0",
     ] {
         let output = init(&destination)
             .args(["--nsh-version", version])
