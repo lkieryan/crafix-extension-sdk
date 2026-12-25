@@ -563,7 +563,7 @@ fn scene_initialization_uses_only_the_nsh_tool_and_generates_a_valid_scene_proje
 }
 
 #[test]
-#[ignore = "requires NSH 0.8.0, 0.9.0 or 0.10.0; set NSH and run with --ignored"]
+#[ignore = "requires NSH 0.8.0, 0.9.0, 0.10.0 or 0.11.0; set NSH and run with --ignored"]
 fn scene_template_checks_and_builds_with_real_nsh() {
     let nsh = std::env::var_os("NSH").unwrap_or_else(|| "nsh".into());
     let version = Command::new(&nsh).arg("--version").output().unwrap();
@@ -576,7 +576,10 @@ fn scene_template_checks_and_builds_with_real_nsh() {
     let mut fields = banner.split_whitespace();
     assert_eq!(fields.next(), Some("nsh"), "{banner}");
     let version = fields.next().unwrap();
-    assert!(matches!(version, "0.8.0" | "0.9.0" | "0.10.0"), "{banner}");
+    assert!(
+        matches!(version, "0.8.0" | "0.9.0" | "0.10.0" | "0.11.0"),
+        "{banner}"
+    );
     let temp = tempfile::tempdir().unwrap();
     let destination = temp.path().join("my-scene");
     let sdk = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

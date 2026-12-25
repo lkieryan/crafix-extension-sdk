@@ -13,13 +13,13 @@ cargo install --path rust/crates/cli --locked
 
 ## 初始化工程
 
-在存放作者工程的目录运行以下命令，将路径替换为完整 SDK 源码路径。目标目录必须不存在。以下示例面向使用 NSH 0.10.0 的播放器。
+在存放作者工程的目录运行以下命令，将路径替换为完整 SDK 源码路径。目标目录必须不存在。以下示例面向使用 NSH 0.11.0 的播放器。
 
 ```sh
-crafyx-extension init my-source --sdk-path /absolute/path/to/crafix-extension-sdk --nsh-version 0.10.0
+crafyx-extension init my-source --sdk-path /absolute/path/to/crafix-extension-sdk --nsh-version 0.11.0
 ```
 
-CLI 在 `extension.toml` 的 `[entries.configuration]` 中写入 `nsh_version = "=0.10.0"`。省略 `--nsh-version` 时默认写入 `"=0.7.0"`。请在 [SDK 支持范围](../nsh.json)内指定完整版本号，格式为 `主版本.次版本.修订号`，不能带 `=`、预发布标识或构建元数据。
+CLI 在 `extension.toml` 的 `[entries.configuration]` 中写入 `nsh_version = "=0.11.0"`。省略 `--nsh-version` 时默认写入 `"=0.7.0"`。请在 [SDK 支持范围](../nsh.json)内指定完整版本号，格式为 `主版本.次版本.修订号`，不能带 `=`、预发布标识或构建元数据。
 
 CLI 生成 `core/Cargo.toml`、`core/src/lib.rs`、`ui/configuration.tsx`、`ui/nsh.json`、`ui/tsconfig.json`、`extension.toml` 和 `extension.build.toml`。初始化运行 Cargo 锁文件生成与 NSH 类型检查，因此会解析依赖并产生锁文件。
 
