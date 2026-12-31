@@ -503,3 +503,23 @@ entry = "panel"
             .is_ok()
     );
 }
+
+#[test]
+fn web_is_a_configuration_page_target_only() {
+    let page = SOURCE.replace(
+        "[entries.settings]",
+        "[entries.settings]\nsupported_platforms=['web']",
+    );
+    let manifest = parse(&page).normalize().unwrap();
+    assert_eq!(
+        manifest.entries["settings"].supported_platforms,
+        [extension_core::HostPlatform::Web]
+    );
+    for (entry, field) in [
+        ("[entries.source]", "supported_platforms"),
+        ("[entries.settings]", "builtin_only_platforms"),
+    ] {
+        let invalid = SOURCE.replace(entry, &format!("{entry}\n{field}=['web']"));
+        assert!(parse(&invalid).normalize().is_err());
+    }
+}
