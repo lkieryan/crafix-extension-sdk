@@ -480,7 +480,8 @@
         "linux",
         "android",
         "harmony_os",
-        "ios"
+        "ios",
+        "web"
       ],
       "type": "string"
     },

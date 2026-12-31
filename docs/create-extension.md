@@ -21,6 +21,8 @@ crafyx-extension init my-source --sdk-path /absolute/path/to/crafix-extension-sd
 
 CLI 在 `extension.toml` 的 `[entries.configuration]` 中写入 `nsh_version = "=0.12.0"`。省略 `--nsh-version` 时默认写入 `"=0.7.0"`。请在 [SDK 支持范围](../nsh.json)内指定完整版本号，格式为 `主版本.次版本.修订号`，不能带 `=`、预发布标识或构建元数据。
 
+在 Server Web 中提供配置页时，给 `[entries.configuration]` 的 `supported_platforms` 列表加入 `"web"`，保留 `supported_hosts = ["client"]`。省略平台列表表示允许所有平台。`web` 仅适用于配置页，音源内核运行在服务器上。Web 宿主从受信任的签名包加载与当前 NSH 版本匹配的页面。页面通过 `crafyx.extension.page` 通道请求授权和保存，网络访问由音源内核处理。
+
 CLI 生成 `core/Cargo.toml`、`core/src/lib.rs`、`ui/configuration.tsx`、`ui/nsh.json`、`ui/tsconfig.json`、`extension.toml` 和 `extension.build.toml`。初始化运行 Cargo 锁文件生成与 NSH 类型检查，因此会解析依赖并产生锁文件。
 
 ## 实现内核和配置页

@@ -328,6 +328,12 @@ fn normalize_entry(
         validate_package_path(schema)
             .map_err(|reason| invalid(format!("{field}.settings_schema"), reason))?;
     }
+    if (entry.supported_platforms.contains(&HostPlatform::Web)
+        && entry.contract != EntryContract::ConfigurationPage)
+        || entry.builtin_only_platforms.contains(&HostPlatform::Web)
+    {
+        return Err(invalid(&field, "web requires a client configuration page"));
+    }
     let entry_kind = entry_kind(entry.contract);
     if entry_kind == EntryKind::Resource {
         return Err(invalid(

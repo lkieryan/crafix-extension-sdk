@@ -10,4 +10,5 @@ pub enum HostPlatform {
     Android,
     HarmonyOs,
     Ios,
+    Web,
 }
